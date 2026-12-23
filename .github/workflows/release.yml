@@ -74,8 +74,8 @@ jobs:
 
   github-release:
     needs: [check, testflight]
-    # TestFlight를 꺼 두었으면 건너뛰고, 켰는데 실패했으면 릴리즈를 만들지 않습니다.
-    if: ${{ !cancelled() && needs.check.result == 'success' && needs.testflight.result != 'failure' }}
+    # TestFlight를 꺼 두었거나(skipped) 올리기에 성공했을 때만 릴리즈를 만듭니다. 실패나 시간 초과면 만들지 않습니다.
+    if: ${{ !cancelled() && needs.check.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.testflight.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
