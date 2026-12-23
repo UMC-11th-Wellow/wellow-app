@@ -37,6 +37,7 @@ jobs:
     if: vars.TESTFLIGHT_ENABLED == 'true'
     runs-on: macos-26
     timeout-minutes: 45
+    environment: testflight # 서명 키는 승인을 받아야 쓸 수 있게 이 환경에만 둡니다.
     env:
       KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
       ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}

@@ -6,7 +6,7 @@
 
 1. 태그가 `main`에 있고 `pubspec.yaml`의 버전과 같은지 확인합니다.
 2. 서식, 분석, 테스트, iOS 빌드를 다시 검사합니다.
-3. TestFlight가 켜져 있으면 앱을 서명해서 올립니다.
+3. TestFlight가 켜져 있으면 승인을 받은 뒤 앱을 서명해서 올립니다.
 4. 병합한 PR 목록으로 GitHub 릴리즈를 만듭니다.
 
 > TestFlight 업로드(3번)는 Apple Developer 계정이 아직 없어서 실제로 돌려 보지 못했습니다. 계정을 만들면 아래 순서로 설정하고 첫 릴리즈에서 확인합니다.
@@ -17,15 +17,18 @@
 2. 번들 ID `com.wellow.ios`를 등록하고 [App Store Connect](https://appstoreconnect.apple.com)에서 앱을 만듭니다. **앱을 올린 뒤에는 번들 ID를 바꿀 수 없으므로** 먼저 확정합니다.
 3. 테스트용 iPhone을 한 대 이상 Apple Developer 계정에 등록합니다. 자동 서명에 필요합니다.
 4. App Store Connect의 **사용자 및 액세스 → 통합**에서 팀 API 키를 만듭니다. 역할은 Admin입니다. `.p8` 파일은 한 번만 받을 수 있습니다.
-5. GitHub 저장소의 **Settings → Secrets and variables → Actions**에 넣습니다.
+5. GitHub 저장소의 **Settings → Environments → testflight**에서 설정합니다. 이 환경은 `v`로 시작하는 태그에서만 쓸 수 있습니다.
+   - **Required reviewers**에 승인할 사람을 넣고 **Prevent self-review**를 켭니다. 켜지 않으면 PR 승인 없이 태그만 올려서 서명 키를 쓸 수 있습니다.
+   - **Environment secrets**에 아래 값을 넣습니다. 저장소 전체 비밀값(Repository secrets)에는 넣지 않습니다.
 
-   | 종류 | 이름 | 값 |
-   |---|---|---|
-   | Secret | `APP_STORE_CONNECT_KEY_ID` | API 키 ID |
-   | Secret | `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID |
-   | Secret | `APP_STORE_CONNECT_PRIVATE_KEY` | `.p8` 파일 내용 전체 |
-   | Secret | `APPLE_TEAM_ID` | Apple 팀 ID |
-   | Variable | `TESTFLIGHT_ENABLED` | `true` |
+   | 이름 | 값 |
+   |---|---|
+   | `APP_STORE_CONNECT_KEY_ID` | API 키 ID |
+   | `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID |
+   | `APP_STORE_CONNECT_PRIVATE_KEY` | `.p8` 파일 내용 전체 |
+   | `APPLE_TEAM_ID` | Apple 팀 ID |
+
+6. **Settings → Secrets and variables → Actions → Variables**에 `TESTFLIGHT_ENABLED`를 `true`로 추가합니다.
 
 ## 출시 전에 바꿀 것
 
