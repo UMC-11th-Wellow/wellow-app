@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +49,8 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build ios --config-only --release --build-number "$GITHUB_RUN_NUMBER" --dart-define-from-file=env/dev.json
+      # 서명은 아래 xcodebuild가 합니다. 다시 실행해도 빌드 번호가 겹치지 않게 시도 횟수를 붙입니다.
+      - run: flutter build ios --config-only --release --no-codesign --build-number "$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" --dart-define-from-file=env/dev.json
       - name: App Store Connect 키 준비
         env:
           PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}

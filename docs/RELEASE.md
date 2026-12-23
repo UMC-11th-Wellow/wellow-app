@@ -28,10 +28,11 @@
    | `APP_STORE_CONNECT_PRIVATE_KEY` | `.p8` 파일 내용 전체 |
    | `APPLE_TEAM_ID` | Apple 팀 ID |
 
-6. **Settings → Secrets and variables → Actions → Variables**에 `TESTFLIGHT_ENABLED`를 `true`로 추가합니다.
+6. **Settings → Rules → Rulesets**에서 `v*` 태그 규칙을 만들어 태그를 만들 수 있는 사람을 정하고, 수정과 삭제를 막습니다. 태그가 `main` 밖의 커밋을 가리키면 그 커밋에 든 워크플로가 서명 키를 쓰게 되기 때문입니다. 승인자는 승인하기 전에 태그의 커밋이 `main`에 있는지 확인합니다.
+7. **Settings → Secrets and variables → Actions → Variables**에 `TESTFLIGHT_ENABLED`를 `true`로 추가합니다.
 
 ## 출시 전에 바꿀 것
 
 - 앱 아이콘: 지금은 Flutter 기본 아이콘입니다. 디자인이 확정되면 `ios/Runner/Assets.xcassets/AppIcon.appiconset`을 바꿉니다.
 - 서버 주소: 운영 서버가 아직 없어서 릴리즈도 `env/dev.json`(개발 서버)을 씁니다. 운영 서버가 생기면 `env/prod.json`을 만들고 `release.yml`을 바꿉니다.
-- 빌드 번호는 워크플로 실행 번호로 자동으로 올라갑니다.
+- 빌드 번호는 `실행 번호.시도 횟수`(예: `12.1`)로 자동으로 올라갑니다.
