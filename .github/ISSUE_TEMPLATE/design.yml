@@ -1,0 +1,43 @@
+name: 디자인
+description: Figma 디자인을 화면으로 만들거나 디자인 시스템을 고칩니다.
+title: "[디자인] "
+labels: ["design"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 만들 화면·컴포넌트
+    validations:
+      required: true
+  - type: input
+    id: figma
+    attributes:
+      label: Figma 링크
+      description: 화면이나 컴포넌트를 바로 여는 링크를 붙여 주세요.
+      placeholder: "https://www.figma.com/design/..."
+    validations:
+      required: true
+  - type: textarea
+    id: tokens
+    attributes:
+      label: 새로 필요한 색·글자·간격
+      description: 지금 디자인 토큰에 없는 값을 적어 주세요. 없으면 "없음".
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: 작업할 내용
+      description: 이 화면만의 할 일을 더해 주세요.
+      value: |
+        - [ ] 디자인 토큰만 사용
+        - [ ] 로딩·빈 상태·오류 상태
+        - [ ] 좁은 화면과 펼친 화면 확인
+        - [ ] 접근성(터치 44pt, VoiceOver, 큰 글자)
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 참고 자료
+      description: (선택) 관련 링크, 화면 캡처, 논의 기록

@@ -1,0 +1,27 @@
+# Flutter
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+coverage/
+# `flutter pub get`이 ARB 파일로 다시 만듭니다.
+lib/core/l10n/generated/
+
+# 비밀값과 서명 파일
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+
+# 에디터·OS
+*.iml
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
