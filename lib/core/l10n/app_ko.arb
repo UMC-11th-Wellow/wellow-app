@@ -1,5 +1,8 @@
 {
   "@@locale": "ko",
   "appTitle": "웰로우",
+  "commonRetry": "다시 시도",
+  "errorNetwork": "연결이 원활하지 않아요. 인터넷을 확인하고 다시 시도해 주세요.",
+  "errorUnknown": "문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.",
   "homeSetupDone": "앱 기본 세팅이 끝났어요."
 }

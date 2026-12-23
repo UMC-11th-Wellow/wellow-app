@@ -20,6 +20,8 @@ lib/
     config/       환경마다 다른 값(app_config.dart)
     design/       색, 글자, 간격, 테마
     l10n/         화면 문구(app_ko.arb)
+    network/      서버 호출(ApiClient)과 공통 오류(ApiException)
+    widgets/      두 기능 이상이 쓰는 위젯(ErrorView 등)
   features/
     <기능>/       기능 하나에 폴더 하나
 test/             lib와 같은 폴더 구조
@@ -73,7 +75,7 @@ features/routine/
 - 기본은 `StatelessWidget`, Provider를 읽으면 `ConsumerWidget`입니다. `StatefulWidget`은 애니메이션이나 입력 컨트롤러처럼 그 화면에서만 쓰는 상태에 씁니다.
 - 화면 조각은 함수가 아니라 위젯 클래스로 나눕니다.
 - 상태는 Riverpod `Notifier`나 `AsyncNotifier`로 만듭니다. `build`에서는 `ref.watch`, 버튼을 눌렀을 때는 `ref.read`를 씁니다.
-- 서버 데이터를 보여 주는 화면은 **로딩, 빈 상태, 오류** 세 가지를 모두 만듭니다.
+- 서버 데이터를 보여 주는 화면은 **로딩, 빈 상태, 오류** 세 가지를 모두 만듭니다. 오류 화면은 `ErrorView`를 씁니다.
 - 통화 상태는 위젯이 아니라 Provider에 둡니다. 화면이 다시 그려져도 통화가 끊기지 않게 하기 위해서입니다.
 
 ## 6. 디자인
@@ -100,7 +102,20 @@ features/routine/
 
 - 서버 주소는 `AppConfig.apiBaseUrl`에서 읽습니다. 코드에 주소를 직접 쓰지 않고, 새 값은 `env/*.json`과 `AppConfig`에 함께 추가합니다. 비밀값은 넣지 않습니다.
 - 서버와의 약속은 서버의 API 문서(`/docs`)가 기준입니다. 필요한 API가 없으면 서버 이슈를 먼저 만듭니다.
-- 오류는 `code`로 구분합니다. 서버의 `message` 글자를 비교하지 않습니다.
+- 서버는 `apiClientProvider`로만 부릅니다. 실패하면 종류와 상관없이 `ApiException`이 옵니다.
+
+  ```dart
+  try {
+    await ref.read(apiClientProvider).post('/routines', body: {'name': name});
+  } on ApiException catch (error) {
+    if (error.code == 'ROUTINE_LIMIT_REACHED') { /* 이 화면에서만 다르게 할 일 */ }
+    // 그 밖에는 errorMessage(l10n, error)를 보여 줍니다.
+  }
+  ```
+
+- 오류는 `code`로 구분합니다. 서버의 `message`는 그대로 보여 주기만 하고 글자를 비교하지 않습니다.
+- 인터넷 끊김과 시간 초과는 `NETWORK_ERROR`입니다. 이때 저장 요청은 서버에서 이미 처리됐을 수도 있으니 자동으로 다시 보내지 않습니다.
+- 화면을 불러오는 Provider는 잠깐의 오류일 때만 두 번까지 자동으로 다시 시도합니다(`retryTemporary`). `build` 안에서는 조회만 합니다.
 - 오류를 문의하거나 기록할 때는 응답의 `requestId`를 남깁니다.
 - 시각은 UTC로 받아 기기 시간대로 보여 줍니다. 웰로우의 하루는 새벽 4시에 바뀝니다.
 

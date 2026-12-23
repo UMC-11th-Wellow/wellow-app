@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/app/wellow_app.dart';
 import 'package:wellow_app/core/config/app_config.dart';
+import 'package:wellow_app/core/network/api_exception.dart';
 
 void main() {
   AppConfig.check();
@@ -12,5 +13,5 @@ void main() {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Pretendard'], text);
   });
-  runApp(const ProviderScope(child: WellowApp()));
+  runApp(const ProviderScope(retry: retryTemporary, child: WellowApp()));
 }
