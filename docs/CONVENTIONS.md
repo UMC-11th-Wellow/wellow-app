@@ -17,11 +17,13 @@ lib/
   main.dart       앱 시작
   app/            앱 전체 설정과 화면 이동(router.dart)
   core/
+    config/       환경마다 다른 값(app_config.dart)
     design/       색, 글자, 간격, 테마
     l10n/         화면 문구(app_ko.arb)
   features/
     <기능>/       기능 하나에 폴더 하나
 test/             lib와 같은 폴더 구조
+env/              환경별 값(dev.json)
 ```
 
 기능 폴더는 필요한 것만 만듭니다.
@@ -96,6 +98,7 @@ features/routine/
 
 ## 9. 서버 연결
 
+- 서버 주소는 `AppConfig.apiBaseUrl`에서 읽습니다. 코드에 주소를 직접 쓰지 않고, 새 값은 `env/*.json`과 `AppConfig`에 함께 추가합니다. 비밀값은 넣지 않습니다.
 - 서버와의 약속은 서버의 API 문서(`/docs`)가 기준입니다. 필요한 API가 없으면 서버 이슈를 먼저 만듭니다.
 - 오류는 `code`로 구분합니다. 서버의 `message` 글자를 비교하지 않습니다.
 - 오류를 문의하거나 기록할 때는 응답의 `requestId`를 남깁니다.

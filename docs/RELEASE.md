@@ -33,4 +33,5 @@
 ## 출시 전에 바꿀 것
 
 - 앱 아이콘: 지금은 Flutter 기본 아이콘입니다. 디자인이 확정되면 `ios/Runner/Assets.xcassets/AppIcon.appiconset`을 바꿉니다.
+- 서버 주소: 운영 서버가 아직 없어서 릴리즈도 `env/dev.json`(개발 서버)을 씁니다. 운영 서버가 생기면 `env/prod.json`을 만들고 `release.yml`을 바꿉니다.
 - 빌드 번호는 워크플로 실행 번호로 자동으로 올라갑니다.

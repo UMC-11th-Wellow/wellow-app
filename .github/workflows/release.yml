@@ -49,7 +49,7 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build ios --config-only --release --build-number "$GITHUB_RUN_NUMBER"
+      - run: flutter build ios --config-only --release --build-number "$GITHUB_RUN_NUMBER" --dart-define-from-file=env/dev.json
       - name: App Store Connect 키 준비
         env:
           PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}

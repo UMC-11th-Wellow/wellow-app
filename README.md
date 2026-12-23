@@ -8,13 +8,15 @@ AI 음성 루틴 메이트 iPhone 앱 **웰로우(Wellow)** 입니다. Flutter�
 
 ```sh
 flutter pub get      # 패키지를 받고 문구 코드를 만듭니다. 처음 한 번은 꼭 실행합니다.
-flutter run
+flutter run --dart-define-from-file=env/dev.json
 ```
+
+서버 주소처럼 환경마다 다른 값은 `env/dev.json`에 있습니다. VS Code에서는 F5를 누르면 자동으로 들어갑니다.
 
 | 컴퓨터 | 실행할 수 있는 곳 |
 |---|---|
 | Mac | iPhone 시뮬레이터, 실제 iPhone (Xcode 필요) |
-| Windows | Android 에뮬레이터, Chrome (`flutter run -d chrome`) |
+| Windows | Android 에뮬레이터, Chrome (위 명령에 `-d chrome`을 붙임) |
 
 화면은 Windows에서도 만들 수 있습니다. Android와 웹은 개발 중에 화면을 보는 용도이고 출시하지 않습니다. iPhone 기능(마이크, 통화, 결제)은 Mac과 실제 iPhone에서 확인합니다.
 
