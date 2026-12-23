@@ -77,6 +77,17 @@ void main() {
     );
   });
 
+  test('시간을 넘긴 요청은 뒤에서 계속 받지 않고 멈춘다', () async {
+    final client = _HangingClient();
+    final api = ApiClient(
+      client,
+      baseUrl: 'https://example.com/v1',
+      timeout: const Duration(milliseconds: 50),
+    );
+    await expectLater(api.get('/routines'), throwsApi(ApiException.networkError));
+    await expectLater((client.sent as http.Abortable).abortTrigger, completes);
+  });
+
   test('잠깐의 오류만 두 번까지 자동으로 다시 시도한다', () {
     const offline = ApiException(ApiException.networkError);
     expect(retryTemporary(0, offline), isNotNull);
@@ -86,4 +97,15 @@ void main() {
     expect(retryTemporary(0, const ApiException('UNAUTHORIZED', status: 401)), isNull);
     expect(retryTemporary(0, StateError('bug')), isNull);
   });
+}
+
+/// 답을 영원히 주지 않는 서버.
+class _HangingClient extends http.BaseClient {
+  late http.BaseRequest sent;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    sent = request;
+    return Completer<http.StreamedResponse>().future;
+  }
 }

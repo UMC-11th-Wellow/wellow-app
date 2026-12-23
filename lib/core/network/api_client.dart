@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +12,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient(client, baseUrl: AppConfig.apiBaseUrl);
 });
 
-/// 서버 호출은 모두 여기를 거친다. JSON을 돌려주고, 실패하면 언제나 [ApiException]을 던진다.
+/// 서버 호출은 모두 여기를 거친다. JSON을 돌려주고, 요청이 실패하면 언제나 [ApiException]을 던진다.
 class ApiClient {
   const ApiClient(
     this._client, {
@@ -38,9 +39,11 @@ class ApiClient {
     Map<String, String>? query,
     Object? body,
   }) async {
-    final request = http.Request(
+    final abort = Completer<void>();
+    final request = http.AbortableRequest(
       method,
       Uri.parse('$baseUrl$path').replace(queryParameters: query),
+      abortTrigger: abort.future,
     );
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
@@ -51,6 +54,8 @@ class ApiClient {
     try {
       response = await _client.send(request).then(http.Response.fromStream).timeout(timeout);
     } on Exception {
+      // 시간을 넘긴 요청이 뒤에서 계속 받고 있지 않게 멈춘다.
+      abort.complete();
       // 인터넷 끊김, 시간 초과, 인증서 오류는 기기마다 종류가 달라 하나로 묶는다.
       throw const ApiException(ApiException.networkError);
     }
