@@ -2,9 +2,9 @@ name: ci
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main]
   push:
-    branches: [main, develop]
+    branches: [main]
   workflow_call: # release.yml이 같은 검사를 다시 씁니다.
 
 permissions:
