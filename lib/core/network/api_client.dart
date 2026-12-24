@@ -47,7 +47,11 @@ class ApiClient {
     );
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
+      try {
+        request.body = jsonEncode(body);
+      } on JsonUnsupportedObjectError {
+        throw const ApiException(ApiException.invalidRequest);
+      }
     }
 
     final http.Response response;

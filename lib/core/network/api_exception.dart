@@ -5,10 +5,13 @@ class ApiException implements Exception {
   /// 서버까지 닿지 못했다(인터넷 끊김, 시간 초과).
   static const networkError = 'NETWORK_ERROR';
 
+  /// 본문을 JSON으로 바꿀 수 없어 보내지 못했다. 앱 코드의 실수다.
+  static const invalidRequest = 'INVALID_REQUEST';
+
   /// 답은 왔지만 약속한 형식이 아니다.
   static const invalidResponse = 'INVALID_RESPONSE';
 
-  /// 서버의 오류 코드나 위의 두 값.
+  /// 서버의 오류 코드나 위의 세 값.
   final String code;
 
   /// HTTP 상태. 서버에 닿지 못했으면 null이다.

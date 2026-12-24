@@ -77,6 +77,14 @@ void main() {
     );
   });
 
+  test('JSON으로 바꿀 수 없는 본문은 보내지 않고 INVALID_REQUEST로 알린다', () {
+    final api = clientWith((_) async => fail('보내면 안 된다'));
+    expect(
+      api.post('/routines', body: {'date': DateTime.utc(2026, 12, 23)}),
+      throwsApi(ApiException.invalidRequest),
+    );
+  });
+
   test('시간을 넘긴 요청은 뒤에서 계속 받지 않고 멈춘다', () async {
     final client = _HangingClient();
     final api = ApiClient(
