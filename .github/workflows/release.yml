@@ -82,6 +82,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - env:
+      - name: 릴리즈 만들기
+        env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+        run: |
+          # 검사하는 사이에 태그가 다른 커밋으로 옮겨졌으면 만들지 않습니다.
+          tagged="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)"
+          [[ "$tagged" == "$GITHUB_SHA" ]] ||
+            { echo "::error::태그가 검사한 커밋(${GITHUB_SHA})이 아니라 ${tagged}를 가리킵니다."; exit 1; }
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
