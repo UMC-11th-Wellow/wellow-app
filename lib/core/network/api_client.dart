@@ -12,7 +12,8 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient(client, baseUrl: AppConfig.apiBaseUrl);
 });
 
-/// 서버 호출은 모두 여기를 거친다. JSON을 돌려주고, 요청이 실패하면 언제나 [ApiException]을 던진다.
+/// 서버 호출은 모두 여기를 거친다. 서버 응답의 `result`를 돌려주고, 요청이 실패하면 언제나
+/// [ApiException]을 던진다.
 class ApiClient {
   const ApiClient(
     this._client, {
@@ -64,35 +65,40 @@ class ApiClient {
       throw const ApiException(ApiException.networkError);
     }
 
-    final json = _decode(response);
-    if (response.statusCode >= 200 && response.statusCode < 300) return json;
-    throw _toException(response.statusCode, json);
+    return _unwrap(response);
   }
 
-  Object? _decode(http.Response response) {
-    if (response.bodyBytes.isEmpty) return null;
-    try {
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } on FormatException {
-      throw ApiException(ApiException.invalidResponse, status: response.statusCode);
-    }
-  }
+  /// 서버의 답은 성공과 실패 모두 `{ isSuccess, code, message, result }` 모양이다.
+  Object? _unwrap(http.Response response) {
+    final status = response.statusCode;
+    final requestId = response.headers['x-request-id'];
+    final json = _decode(response.bodyBytes);
 
-  ApiException _toException(int status, Object? json) {
-    if (json case {
-      'error':
-          {'code': final String code, 'message': final String message} &&
-          final Map<String, Object?> error,
+    if (status >= 200 && status < 300) {
+      if (json case {'isSuccess': true, 'result': final result}) return result;
+    } else if (json case {
+      'isSuccess': false,
+      'code': final String code,
+      'message': final String message,
+      'result': final details,
     }) {
-      final requestId = error['requestId'];
-      return ApiException(
+      throw ApiException(
         code,
         status: status,
         message: message,
-        requestId: requestId is String ? requestId : null,
-        details: error['details'],
+        requestId: requestId,
+        details: details,
       );
     }
-    return ApiException(ApiException.invalidResponse, status: status);
+    throw ApiException(ApiException.invalidResponse, status: status, requestId: requestId);
+  }
+
+  /// JSON이 아니면 null을 준다.
+  Object? _decode(List<int> bytes) {
+    try {
+      return jsonDecode(utf8.decode(bytes));
+    } on FormatException {
+      return null;
+    }
   }
 }

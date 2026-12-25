@@ -20,9 +20,10 @@ class ApiException implements Exception {
   /// 서버가 보낸 사용자용 문구.
   final String? message;
 
-  /// 서버 로그에서 이 요청을 찾는 번호. 문의할 때 함께 남긴다.
+  /// 서버 로그에서 이 요청을 찾는 번호(응답 헤더 `X-Request-Id`). 문의할 때 함께 남긴다.
   final String? requestId;
 
+  /// 실패한 응답의 `result`. 입력이 틀렸으면 틀린 위치가 들어 있다.
   final Object? details;
 
   /// 잠시 뒤에 다시 하면 될 수 있는 오류인지.

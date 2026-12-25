@@ -102,7 +102,7 @@ features/routine/
 
 - 서버 주소는 `AppConfig.apiBaseUrl`에서 읽습니다. 코드에 주소를 직접 쓰지 않고, 새 값은 `env/*.json`과 `AppConfig`에 함께 추가합니다. 비밀값은 넣지 않습니다.
 - 서버와의 약속은 서버의 API 문서(`/docs`)가 기준입니다. 필요한 API가 없으면 서버 이슈를 먼저 만듭니다.
-- 서버는 `apiClientProvider`로만 부릅니다. 실패하면 종류와 상관없이 `ApiException`이 옵니다.
+- 서버는 `apiClientProvider`로만 부릅니다. 성공하면 응답의 `result`만 돌아오고, 실패하면 종류와 상관없이 `ApiException`이 옵니다.
 
   ```dart
   try {
@@ -116,7 +116,7 @@ features/routine/
 - 오류는 `code`로 구분합니다. 서버의 `message`는 그대로 보여 주기만 하고 글자를 비교하지 않습니다.
 - 인터넷 끊김과 시간 초과는 `NETWORK_ERROR`입니다. 이때 저장 요청은 서버에서 이미 처리됐을 수도 있으니 자동으로 다시 보내지 않습니다.
 - 화면을 불러오는 Provider는 잠깐의 오류일 때만 두 번까지 자동으로 다시 시도합니다(`retryTemporary`). `build` 안에서는 조회만 합니다.
-- 오류를 문의하거나 기록할 때는 응답의 `requestId`를 남깁니다.
+- 오류를 문의하거나 기록할 때는 `ApiException.requestId`(응답 헤더 `X-Request-Id`)를 남깁니다.
 - 시각은 UTC로 받아 기기 시간대로 보여 줍니다. 웰로우의 하루는 새벽 4시에 바뀝니다.
 
 ## 10. 개인정보와 권한
