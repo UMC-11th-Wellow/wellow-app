@@ -1,0 +1,23 @@
+import 'package:flutter/painting.dart';
+
+/// Figma 색 변수. 이름도 Figma와 같다(`surface/on_surface` → [onSurface]).
+/// 화면에 쓰인 것만 옮겼다. 새 색이 필요하면 Figma 변수를 확인하고 여기에 추가한다.
+abstract final class WellowColors {
+  static const primary = Color(0xFFF55A00);
+  static const primaryMid = Color(0xFFFF9B61);
+  static const primaryLow = Color(0xFFFFFAF7);
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const secondary = Color(0xFFFFA938);
+
+  static const surface = Color(0xFFFFFFFF);
+  static const surfaceLow = Color(0xFFF4F5F6);
+  static const surfaceLowest = Color(0xFFF9FAFA);
+  static const surfaceUltimate = Color(0xFF121416);
+  static const surfaceContainerHighest = Color(0xFF3B3E45);
+
+  static const onSurface = Color(0xFF121416);
+  static const onSurfaceLowest = Color(0xFFE9EAEC);
+  static const onSurfaceContainerMid = Color(0xFFCDD0D5);
+  static const onSurfaceContainerHigh = Color(0xFF8E949F);
+  static const onSurfaceContainerHighest = Color(0xFF676D79);
+}
