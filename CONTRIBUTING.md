@@ -76,7 +76,7 @@ TestFlight 업로드를 켜는 방법은 [docs/RELEASE.md](docs/RELEASE.md)에 �
 
 ## 이슈와 라벨
 
-- 템플릿: 기능, 디자인, 버그, 작업. 이슈 하나는 PR 하나로 닫히는 크기가 좋습니다.
+- 템플릿: 새 기능, 디자인, 버그 제보, 개발 작업. 이슈 하나는 PR 하나로 닫히는 크기가 좋습니다.
 - 종류(템플릿이 자동으로 붙임): `feature`, `design`, `bug`, `task`
 - 영역: `call`, `routine`, `records`, `voice-plugin`, `a11y`
 - 우선순위: `P0` 바로 처리, `P1` 주요 기능이 막힘, `P2` 불편하지만 우회 가능
