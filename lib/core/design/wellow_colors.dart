@@ -6,6 +6,7 @@ abstract final class WellowColors {
   static const primary = Color(0xFFF55A00);
   static const primaryMid = Color(0xFFFF9B61);
   static const primaryLow = Color(0xFFFFFAF7);
+  static const primaryHigh = Color(0xFFC94A00);
   static const onPrimary = Color(0xFFFFFFFF);
   static const secondary = Color(0xFFFFA938);
 
@@ -20,4 +21,15 @@ abstract final class WellowColors {
   static const onSurfaceContainerMid = Color(0xFFCDD0D5);
   static const onSurfaceContainerHigh = Color(0xFF8E949F);
   static const onSurfaceContainerHighest = Color(0xFF676D79);
+
+  /// `point color/red`
+  static const pointRed = Color(0xFFE83A1F);
+
+  // 버튼에 쓰인 `color/…` 변수. `color/bg/disabled` → [bgDisabled].
+  static const bgDisabled = Color(0xFFF3F4F5);
+  static const bgNeutralWeak = Color(0xFFF3F4F5);
+  static const bgCriticalSolid = Color(0xFFFA342C);
+  static const fgDisabled = Color(0xFFD1D3D8);
+  static const fgNeutral = Color(0xFF1A1C20);
+  static const fgOnCriticalSolid = Color(0xFFFFFFFF);
 }
