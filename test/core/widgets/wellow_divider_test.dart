@@ -1,0 +1,25 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wellow_app/core/widgets/wellow_divider.dart';
+
+void main() {
+  testWidgets('묶음 사이 선은 4, 줄 사이 선은 1 두께로 너비를 채운다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            child: Column(
+              children: [
+                WellowDivider.section(key: Key('section')),
+                WellowDivider.boundary(key: Key('boundary')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byKey(const Key('section'))), const Size(360, 4));
+    expect(tester.getSize(find.byKey(const Key('boundary'))), const Size(360, 1));
+  });
+}
