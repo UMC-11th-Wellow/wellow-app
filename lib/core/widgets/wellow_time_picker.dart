@@ -7,17 +7,30 @@ import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
 
 /// Figma `예약/전화 시각`. 웰리가 전화할 시각을 오전·오후, 시, 분 바퀴로 고른다.
 /// 시와 분은 끝에서 처음으로 이어서 돈다. 바퀴가 멈추면 [onChanged]가 불린다.
+///
+/// 자정(오전 12:00)은 `TimeOfDay(hour: 0, minute: 0)`이다. 서버에 보낼 때는
+/// `toCallMinute()`(core/network/call_minute.dart)로 바꾼다.
 class WellowTimePicker extends StatelessWidget {
   const WellowTimePicker({
     required this.value,
     required this.onChanged,
     this.minuteInterval = 10,
+    this.earliest,
+    this.latest,
     super.key,
-  }) : assert(60 % minuteInterval == 0, 'minuteInterval은 60의 약수여야 한다');
+  }) : assert(60 % minuteInterval == 0, 'minuteInterval은 60의 약수여야 한다'),
+       assert((earliest == null) == (latest == null), 'earliest와 latest는 함께 준다');
 
-  /// 고른 시각. 분은 [minuteInterval]의 배수여야 한다.
+  /// 고른 시각. 분은 [minuteInterval]의 배수이고, 범위를 주면 그 안이어야 한다.
   final TimeOfDay value;
   final ValueChanged<TimeOfDay> onChanged;
+
+  /// 고를 수 있는 처음과 마지막 시각(둘 다 포함). 주지 않으면 하루 내내 고를 수 있다.
+  /// [latest]가 [earliest]보다 이르면 자정을 넘는 범위다. 전화 시각은
+  /// `callTimeEarliest`(오전 6:00)~`callTimeLatest`(오전 12:00)를 준다.
+  /// 범위 밖에서 바퀴가 멈추면 가장 가까운 범위 안 시각으로 돌아간다.
+  final TimeOfDay? earliest;
+  final TimeOfDay? latest;
 
   /// 분 바퀴의 간격. Figma는 10분.
   final int minuteInterval;
@@ -31,6 +44,7 @@ class WellowTimePicker extends StatelessWidget {
       value.minute % minuteInterval == 0,
       'value의 분(${value.minute})은 minuteInterval($minuteInterval)의 배수여야 한다',
     );
+    assert(_inRange(_minutesOf(value)), 'value($value)가 earliest~latest 범위 밖이다');
     final l10n = AppLocalizations.of(context);
     final minuteIndex = value.minute ~/ minuteInterval;
     // 시 바퀴는 0~11칸이고 0칸을 "12"로 보여 준다. TimeOfDay.hourOfPeriod는 정오·자정에 12를
@@ -41,7 +55,9 @@ class WellowTimePicker extends StatelessWidget {
       final p = period ?? value.period.index;
       final h = hour ?? hourIndex;
       final m = minute ?? minuteIndex * minuteInterval;
-      onChanged(TimeOfDay(hour: p * 12 + h, minute: m));
+      final next = _closestInRange(p * 12 * 60 + h * 60 + m);
+      // 범위 끝에서 밖으로 돌린 경우 값이 그대로다. 바퀴는 스스로 원래 값으로 돌아간다.
+      if (next != value) onChanged(next);
     }
 
     // 바퀴 숫자는 글자 크기 설정을 따르지 않는다(iOS 시각 고르기와 같다).
@@ -101,6 +117,30 @@ class WellowTimePicker extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+extension on WellowTimePicker {
+  static const _day = 24 * 60;
+
+  int _minutesOf(TimeOfDay t) => t.hour * 60 + t.minute;
+
+  bool _inRange(int m) {
+    final from = earliest, to = latest;
+    if (from == null || to == null) return true;
+    final a = _minutesOf(from), b = _minutesOf(to);
+    return a <= b ? m >= a && m <= b : m >= a || m <= b;
+  }
+
+  /// [m]분이 범위 안이면 그대로, 밖이면 더 가까운 범위 끝. 같으면 처음 시각.
+  TimeOfDay _closestInRange(int m) {
+    final from = earliest, to = latest;
+    if (from == null || to == null || _inRange(m)) {
+      return TimeOfDay(hour: m ~/ 60, minute: m % 60);
+    }
+    final toEarliest = (_minutesOf(from) - m) % _day;
+    final fromLatest = (m - _minutesOf(to)) % _day;
+    return toEarliest <= fromLatest ? from : to;
   }
 }
 
@@ -194,6 +234,13 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
     }
     final index = _wrap(target);
     if (index != widget.selected) widget.onSelected(index);
+    // 부모가 값을 받지 않으면(고를 수 없는 시각 등) 다음 프레임에 부모 값으로 돌아간다.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || _dragging || _position.isAnimating) return;
+        if (_current != widget.selected) _settleTo(_nearest(widget.selected));
+      })
+      ..ensureVisualUpdate();
   }
 
   void _step(int by) => _settleTo(_position.value.round() + by);

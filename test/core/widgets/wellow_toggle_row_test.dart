@@ -53,4 +53,15 @@ void main() {
     await pump(tester, value: false, onChanged: (_) {});
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('못 쓰는 상태면 Figma F7-04a처럼 줄 전체가 45%로 흐려진다', (tester) async {
+    await pump(tester, value: false);
+    final opacity = tester.widget<Opacity>(
+      find.ancestor(of: find.text('전체 알림'), matching: find.byType(Opacity)),
+    );
+    expect(opacity.opacity, 0.45);
+
+    await pump(tester, value: false, onChanged: (_) {});
+    expect(find.ancestor(of: find.text('전체 알림'), matching: find.byType(Opacity)), findsNothing);
+  });
 }

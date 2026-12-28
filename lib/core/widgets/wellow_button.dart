@@ -24,6 +24,8 @@ enum WellowButtonVariant {
 }
 
 /// 너비를 꽉 채우는 높이 52의 버튼. [onPressed]가 null이면 `Disabled` 모양이 된다.
+/// 단 [WellowButtonVariant.muted]는 못 누를 때도 `Muted` 모양 그대로다
+/// (F1-08처럼 아직 고르지 않아 못 누르는 "다음" 버튼).
 class WellowButton extends StatelessWidget {
   const WellowButton({
     required this.label,
@@ -42,11 +44,12 @@ class WellowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnabled = onPressed != null;
+    final looksEnabled = isEnabled || variant == WellowButtonVariant.muted;
     return Semantics(
       button: true,
       enabled: isEnabled,
       child: Material(
-        color: isEnabled ? variant.background : WellowColors.bgDisabled,
+        color: looksEnabled ? variant.background : WellowColors.bgDisabled,
         borderRadius: _radius,
         child: InkWell(
           onTap: onPressed,
@@ -65,7 +68,7 @@ class WellowButton extends StatelessWidget {
                   label,
                   textAlign: TextAlign.center,
                   style: WellowTextStyles.t6.copyWith(
-                    color: isEnabled ? variant.foreground : WellowColors.fgDisabled,
+                    color: looksEnabled ? variant.foreground : WellowColors.fgDisabled,
                   ),
                 ),
               ),

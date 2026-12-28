@@ -10,7 +10,12 @@ void main() {
   // 테스트에서 부모처럼 값을 바꾼 뒤 다시 그릴 때 쓴다.
   StateSetter? rebuild;
 
-  Future<void> pump(WidgetTester tester, TimeOfDay value) {
+  Future<void> pump(
+    WidgetTester tester,
+    TimeOfDay value, {
+    TimeOfDay? earliest,
+    TimeOfDay? latest,
+  }) {
     current = value;
     changes.clear();
     return tester.pumpWidget(
@@ -26,6 +31,8 @@ void main() {
                   rebuild = setState;
                   return WellowTimePicker(
                     value: current,
+                    earliest: earliest,
+                    latest: latest,
                     onChanged: (t) => setState(() {
                       current = t;
                       changes.add(t);
@@ -161,5 +168,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(current, const TimeOfDay(hour: 11, minute: 0));
     expect(changes, isEmpty);
+  });
+
+  group('전화 시각 06:00~24:00처럼 범위를 주면', () {
+    const earliest = TimeOfDay(hour: 6, minute: 0);
+    const midnight = TimeOfDay(hour: 0, minute: 0);
+
+    String? hourValue(WidgetTester tester) =>
+        tester.getSemantics(find.bySemanticsLabel('시')).getSemanticsData().value;
+
+    testWidgets('범위 밖 시각에서 멈추면 가장 가까운 범위 안 시각으로 돌아간다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, const TimeOfDay(hour: 6, minute: 0), earliest: earliest, latest: midnight);
+      tester.semantics.decrease(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 6, minute: 0));
+      expect(hourValue(tester), '6');
+
+      // 오후 1시에서 오전으로 바꾸면 새벽 1시가 되어 범위 밖이다. 더 가까운 자정으로 간다.
+      await pump(
+        tester,
+        const TimeOfDay(hour: 13, minute: 0),
+        earliest: earliest,
+        latest: midnight,
+      );
+      tester.semantics.decrease(find.semantics.byLabel('오전 오후'));
+      await tester.pumpAndSettle();
+      expect(current, midnight);
+      expect(hourValue(tester), '12');
+      handle.dispose();
+    });
+
+    testWidgets('범위의 양 끝(오전 6:00, 오전 12:00)은 고를 수 있다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(
+        tester,
+        const TimeOfDay(hour: 23, minute: 50),
+        earliest: earliest,
+        latest: midnight,
+      );
+      tester.semantics.increase(find.semantics.byLabel('분'));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 23, minute: 0));
+
+      await pump(tester, const TimeOfDay(hour: 7, minute: 0), earliest: earliest, latest: midnight);
+      tester.semantics.decrease(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, earliest);
+      handle.dispose();
+    });
+
+    testWidgets('범위 밖 값을 받으면 바로 알린다', (tester) async {
+      await pump(tester, const TimeOfDay(hour: 3, minute: 0), earliest: earliest, latest: midnight);
+      expect(tester.takeException(), isA<AssertionError>());
+    });
   });
 }

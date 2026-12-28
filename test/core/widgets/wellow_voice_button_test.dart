@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
@@ -42,18 +43,40 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('Figma처럼 44 원이고 정지 막대는 진한 주황이다', (tester) async {
-    await pump(tester, playing: true, onPressed: () {});
-    expect(tester.getSize(find.byType(WellowVoiceButton)), const Size(44, 44));
-    final bars = tester.widgetList<DecoratedBox>(
-      find.descendant(of: find.byType(WellowVoiceButton), matching: find.byType(DecoratedBox)),
-    );
-    expect(
-      bars.map((b) => (b.decoration as BoxDecoration).color),
-      everyElement(WellowColors.primaryHigh),
-    );
-    expect(bars, hasLength(2));
+  testWidgets('Figma처럼 132×44 글자 버튼이고 멈춰 있으면 "▶ 목소리 듣기"를 보여 준다', (tester) async {
+    await pump(tester, playing: false, onPressed: () {});
+    expect(tester.getSize(find.byType(WellowVoiceButton)), const Size(132, 44));
+    final text = tester.widget<Text>(find.text('목소리 듣기'));
+    expect(text.style?.color, WellowColors.primary);
+    expect(text.style?.fontSize, 14);
+    expect(text.style?.fontWeight, FontWeight.w600);
+    expect(find.byType(SvgPicture), findsOneWidget);
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  });
+
+  testWidgets('나오는 중이면 "‖ 멈추기"를 보여 주고 막대는 주황 3×12다', (tester) async {
+    await pump(tester, playing: true, onPressed: () {});
+    expect(tester.getSize(find.byType(WellowVoiceButton)), const Size(132, 44));
+    expect(find.text('멈추기'), findsOneWidget);
+    final bars = find.descendant(
+      of: find.byType(WellowVoiceButton),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(bars, findsNWidgets(2));
+    for (final bar in tester.widgetList<DecoratedBox>(bars)) {
+      expect((bar.decoration as BoxDecoration).color, WellowColors.primary);
+    }
+    expect(tester.getSize(bars.first), const Size(3, 12));
+  });
+
+  testWidgets('320pt 화면에서 글자를 2배로 키워도 잘리지 않는다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pump(tester, playing: false, onPressed: () {});
+    expect(tester.takeException(), isNull);
   });
 }
