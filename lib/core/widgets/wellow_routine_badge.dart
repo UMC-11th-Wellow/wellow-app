@@ -1,0 +1,58 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:wellow_app/core/design/wellow_colors.dart';
+import 'package:wellow_app/core/design/wellow_spacing.dart';
+import 'package:wellow_app/core/design/wellow_text_styles.dart';
+import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
+
+/// 하루 기록에서 루틴을 어떻게 했는지. Figma `Wellow / Routine Badge`의 세 상태.
+enum WellowRoutineBadgeStatus {
+  done(WellowColors.badgeDoneBg, WellowColors.badgeDoneFg),
+  partial(WellowColors.badgePartialBg, WellowColors.badgePartialFg),
+
+  /// 아직 기록하지 않음. 눌러서 기록할 수 있다는 뜻으로 `›`를 붙인다.
+  unconfirmed(WellowColors.badgeUnconfirmedBg, WellowColors.badgeUnconfirmedFg);
+
+  const WellowRoutineBadgeStatus(this.background, this.foreground);
+
+  final Color background;
+  final Color foreground;
+}
+
+/// Figma `Wellow / Routine Badge`. 일별 기록에서 완료 여부를 빠르게 구분하는 작은 알약.
+class WellowRoutineBadge extends StatelessWidget {
+  const WellowRoutineBadge({required this.status, super.key});
+
+  final WellowRoutineBadgeStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final label = switch (status) {
+      WellowRoutineBadgeStatus.done => l10n.routineStatusDone,
+      WellowRoutineBadgeStatus.partial => l10n.routineStatusPartial,
+      WellowRoutineBadgeStatus.unconfirmed => l10n.routineBadgeUnconfirmed,
+    };
+    final style = WellowTextStyles.b8.copyWith(color: status.foreground);
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: status.background,
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+        ),
+        child: Padding(
+          // Figma는 좌우 10, 위아래 3. 간격 토큰에 없어 가장 가까운 8, 4를 쓴다.
+          padding: const EdgeInsets.symmetric(
+            horizontal: WellowSpacing.s8,
+            vertical: WellowSpacing.s4,
+          ),
+          child: Text(
+            status == WellowRoutineBadgeStatus.unconfirmed ? '$label ›' : label,
+            style: style,
+          ),
+        ),
+      ),
+    );
+  }
+}

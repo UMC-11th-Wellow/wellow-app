@@ -23,5 +23,6 @@
   "timePm": "오후",
   "timePickerPeriod": "오전 오후",
   "timePickerHour": "시",
-  "timePickerMinute": "분"
+  "timePickerMinute": "분",
+  "routineBadgeUnconfirmed": "확인 안 됨"
 }

@@ -36,4 +36,25 @@ abstract final class WellowColors {
   // 시트 머리줄에 쓰인 변수. `label/strong` → [labelStrong].
   static const labelStrong = Color(0xFF000000);
   static const fillStrong = Color(0x2970737C);
+
+  // 아래는 Figma 변수 없이 컴포넌트에 칠해진 색을 그대로 옮긴 것이다.
+  // 디자이너가 변수로 만들면 이름을 그 변수에 맞춘다.
+
+  /// `Wellow / Routine Badge` · Complete
+  static const badgeDoneBg = Color(0xFFFFF0E6);
+  static const badgeDoneFg = Color(0xFFB94300);
+
+  /// `Wellow / Routine Badge` · Partial
+  static const badgePartialBg = Color(0xFFFFF5CE);
+  static const badgePartialFg = Color(0xFF825800);
+
+  /// `Wellow / Routine Badge` · Unconfirmed
+  static const badgeUnconfirmedBg = Color(0xFFF1F3F5);
+  static const badgeUnconfirmedFg = Color(0xFF505966);
+
+  /// `Divider / List`
+  static const dividerList = Color(0xFFC6C6C8);
+
+  /// `Wellow V2 / Notice` · Price
+  static const noticePriceBg = Color(0xFFFFF5EB);
 }
