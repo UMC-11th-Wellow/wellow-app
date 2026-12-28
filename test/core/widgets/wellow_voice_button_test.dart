@@ -1,4 +1,3 @@
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,8 +37,7 @@ void main() {
     var pressed = 0;
     await pump(tester, playing: false, onPressed: () => pressed++);
     await tester.tap(find.byType(WellowVoiceButton));
-    final node = tester.getSemantics(find.bySemanticsLabel('목소리 듣기'));
-    node.owner!.performAction(node.id, SemanticsAction.tap);
+    tester.semantics.tap(find.semantics.byLabel('목소리 듣기'));
     expect(pressed, 2);
     handle.dispose();
   });

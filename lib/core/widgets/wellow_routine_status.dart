@@ -20,6 +20,7 @@ class WellowRoutineStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final onChanged = this.onChanged;
     String label(WellowRoutineState s) => switch (s) {
       WellowRoutineState.done => l10n.routineStatusDone,
       WellowRoutineState.partial => l10n.routineStatusPartial,
@@ -46,7 +47,7 @@ class WellowRoutineStatus extends StatelessWidget {
                 child: _Segment(
                   label: label(s),
                   selected: s == value,
-                  onTap: onChanged == null ? null : () => onChanged!(s),
+                  onTap: onChanged == null ? null : () => onChanged(s),
                 ),
               ),
             ],

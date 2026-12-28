@@ -15,6 +15,7 @@ class WellowTimePicker extends StatelessWidget {
     super.key,
   }) : assert(60 % minuteInterval == 0, 'minuteInterval은 60의 약수여야 한다');
 
+  /// 고른 시각. 분은 [minuteInterval]의 배수여야 한다.
   final TimeOfDay value;
   final ValueChanged<TimeOfDay> onChanged;
 
@@ -25,12 +26,20 @@ class WellowTimePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 간격에 맞지 않는 분을 받으면 바퀴가 다른 분을 보여 주고 그 값을 다시 보내게 되므로 막는다.
+    assert(
+      value.minute % minuteInterval == 0,
+      'value의 분(${value.minute})은 minuteInterval($minuteInterval)의 배수여야 한다',
+    );
     final l10n = AppLocalizations.of(context);
     final minuteIndex = value.minute ~/ minuteInterval;
+    // 시 바퀴는 0~11칸이고 0칸을 "12"로 보여 준다. TimeOfDay.hourOfPeriod는 정오·자정에 12를
+    // 돌려줘서 칸 번호로 쓸 수 없다.
+    final hourIndex = value.hour % 12;
 
-    void emit({int? period, int? hourOfPeriod, int? minute}) {
+    void emit({int? period, int? hour, int? minute}) {
       final p = period ?? value.period.index;
-      final h = hourOfPeriod ?? value.hourOfPeriod;
+      final h = hour ?? hourIndex;
       final m = minute ?? minuteIndex * minuteInterval;
       onChanged(TimeOfDay(hour: p * 12 + h, minute: m));
     }
@@ -71,9 +80,9 @@ class WellowTimePicker extends StatelessWidget {
                     semanticLabel: l10n.timePickerHour,
                     itemCount: 12,
                     looping: true,
-                    selected: value.hourOfPeriod,
+                    selected: hourIndex,
                     labelOf: (i) => '${i == 0 ? 12 : i}',
-                    onSelected: (i) => emit(hourOfPeriod: i),
+                    onSelected: (i) => emit(hour: i),
                   ),
                 ),
                 Expanded(
@@ -140,7 +149,16 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(_Wheel old) {
     super.didUpdateWidget(old);
-    if (_dragging || _position.isAnimating || _current == widget.selected) return;
+    // 손가락으로 끄는 중에는 손가락을 따른다.
+    if (_dragging) return;
+    if (_position.isAnimating) {
+      if (old.selected == widget.selected) return;
+      // 도는 중에 부모가 값을 바꾸면 바퀴를 멈추고 부모 값을 따른다.
+      // 멈춘(canceled) 애니메이션은 끝나지 않으므로 _settleTo가 옛 값을 보내지 않는다.
+      _position.stop();
+    } else if (_current == widget.selected) {
+      return;
+    }
     _position.value = _nearest(widget.selected).toDouble();
   }
 

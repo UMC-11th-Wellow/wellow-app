@@ -36,30 +36,40 @@ class WellowRoutineBadge extends StatelessWidget {
       WellowRoutineBadgeStatus.unconfirmed => l10n.routineBadgeUnconfirmed,
     };
     final style = WellowTextStyles.b8.copyWith(color: status.foreground);
-    final badge = Semantics(
+    final badge = DecoratedBox(
+      decoration: BoxDecoration(
+        color: status.background,
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+      ),
+      child: Padding(
+        // Figma는 좌우 10, 위아래 3. 간격 토큰에 없어 가장 가까운 8, 4를 쓴다.
+        padding: const EdgeInsets.symmetric(
+          horizontal: WellowSpacing.s8,
+          vertical: WellowSpacing.s4,
+        ),
+        child: Text(
+          status == WellowRoutineBadgeStatus.unconfirmed ? '$label ›' : label,
+          style: style,
+        ),
+      ),
+    );
+    return Semantics(
       label: label,
       button: onTap != null,
       onTap: onTap,
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: status.background,
-          borderRadius: const BorderRadius.all(Radius.circular(14)),
-        ),
-        child: Padding(
-          // Figma는 좌우 10, 위아래 3. 간격 토큰에 없어 가장 가까운 8, 4를 쓴다.
-          padding: const EdgeInsets.symmetric(
-            horizontal: WellowSpacing.s8,
-            vertical: WellowSpacing.s4,
-          ),
-          child: Text(
-            status == WellowRoutineBadgeStatus.unconfirmed ? '$label ›' : label,
-            style: style,
-          ),
-        ),
-      ),
+      child: onTap == null
+          ? badge
+          // 누를 수 있으면 보이는 배지(높이 28)는 그대로 두고, 누르는 영역만 44×44 이상으로 넓힌다
+          // (컨벤션 8절).
+          : GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                child: Align(widthFactor: 1, heightFactor: 1, child: badge),
+              ),
+            ),
     );
-    if (onTap == null) return badge;
-    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: badge);
   }
 }

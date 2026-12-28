@@ -1,6 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
+import 'package:wellow_app/core/design/wellow_spacing.dart';
 import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
 
 /// Figma `Voice`. 대사 카드에서 목소리를 듣거나 멈추는 44 동그란 버튼.
@@ -54,7 +55,11 @@ class _PauseMark extends StatelessWidget {
     );
     return const Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [bar, SizedBox(width: 4), bar],
+      children: [
+        bar,
+        SizedBox(width: WellowSpacing.s4),
+        bar,
+      ],
     );
   }
 }

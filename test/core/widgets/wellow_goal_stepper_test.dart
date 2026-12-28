@@ -1,4 +1,3 @@
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
@@ -42,9 +41,8 @@ void main() {
     final handle = tester.ensureSemantics();
     var down = 0, up = 0;
     await pump(tester, onDecrease: () => down++, onIncrease: () => up++);
-    final node = tester.getSemantics(find.bySemanticsLabel('10분'));
-    node.owner!.performAction(node.id, SemanticsAction.increase);
-    node.owner!.performAction(node.id, SemanticsAction.decrease);
+    tester.semantics.increase(find.semantics.byLabel('10분'));
+    tester.semantics.decrease(find.semantics.byLabel('10분'));
     expect((down, up), (1, 1));
     handle.dispose();
   });

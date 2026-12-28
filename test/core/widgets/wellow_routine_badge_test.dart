@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
@@ -81,8 +80,39 @@ void main() {
     expect(taps, 1);
     final node = tester.getSemantics(find.bySemanticsLabel('확인 안 됨'));
     expect(node.flagsCollection.isButton, isTrue);
-    node.owner!.performAction(node.id, SemanticsAction.tap);
+    tester.semantics.tap(find.semantics.byLabel('확인 안 됨'));
     expect(taps, 2);
     handle.dispose();
+  });
+
+  testWidgets('누를 수 있으면 겉모양은 그대로 두고 누르는 영역만 44×44 이상이다', (tester) async {
+    var taps = 0;
+    Future<void> pumpBadge({VoidCallback? onTap}) => tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: WellowRoutineBadge(status: WellowRoutineBadgeStatus.done, onTap: onTap),
+          ),
+        ),
+      ),
+    );
+    Rect visible() => tester.getRect(
+      find.descendant(of: find.byType(WellowRoutineBadge), matching: find.byType(DecoratedBox)),
+    );
+
+    await pumpBadge(onTap: () => taps++);
+    final area = tester.getRect(find.byType(WellowRoutineBadge));
+    expect(area.height, greaterThanOrEqualTo(44));
+    expect(area.width, greaterThanOrEqualTo(44));
+    expect(visible().height, 28);
+    // 보이는 배지 바깥, 누르는 영역 맨 위를 눌러도 불린다.
+    await tester.tapAt(Offset(area.center.dx, area.top + 1));
+    expect(taps, 1);
+
+    // 누를 수 없으면 자리를 더 차지하지 않는다.
+    await pumpBadge();
+    expect(tester.getSize(find.byType(WellowRoutineBadge)).height, 28);
   });
 }

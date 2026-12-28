@@ -5,8 +5,10 @@ import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
 import 'package:wellow_app/core/widgets/wellow_time_picker.dart';
 
 void main() {
-  late TimeOfDay current;
+  var current = const TimeOfDay(hour: 0, minute: 0);
   final changes = <TimeOfDay>[];
+  // 테스트에서 부모처럼 값을 바꾼 뒤 다시 그릴 때 쓴다.
+  StateSetter? rebuild;
 
   Future<void> pump(WidgetTester tester, TimeOfDay value) {
     current = value;
@@ -20,13 +22,16 @@ void main() {
             child: SizedBox(
               width: 320,
               child: StatefulBuilder(
-                builder: (context, setState) => WellowTimePicker(
-                  value: current,
-                  onChanged: (t) => setState(() {
-                    current = t;
-                    changes.add(t);
-                  }),
-                ),
+                builder: (context, setState) {
+                  rebuild = setState;
+                  return WellowTimePicker(
+                    value: current,
+                    onChanged: (t) => setState(() {
+                      current = t;
+                      changes.add(t);
+                    }),
+                  );
+                },
               ),
             ),
           ),
@@ -88,13 +93,13 @@ void main() {
     await pump(tester, const TimeOfDay(hour: 9, minute: 0));
     final minute = tester.getSemantics(find.bySemanticsLabel('분'));
     expect(minute.getSemanticsData().value, '00');
-    minute.owner!.performAction(minute.id, SemanticsAction.increase);
+    tester.semantics.increase(find.semantics.byLabel('분'));
     await tester.pumpAndSettle();
     expect(current, const TimeOfDay(hour: 9, minute: 10));
 
     final period = tester.getSemantics(find.bySemanticsLabel('오전 오후'));
     expect(period.getSemanticsData().hasAction(SemanticsAction.decrease), isFalse);
-    period.owner!.performAction(period.id, SemanticsAction.increase);
+    tester.semantics.increase(find.semantics.byLabel('오전 오후'));
     await tester.pumpAndSettle();
     expect(current, const TimeOfDay(hour: 21, minute: 10));
     handle.dispose();
@@ -121,5 +126,40 @@ void main() {
     await tester.pump();
     expect(current, const TimeOfDay(hour: 23, minute: 0));
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('정오와 자정에서 분이나 오전·오후만 바꿔도 시는 그대로다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, const TimeOfDay(hour: 0, minute: 0));
+    expect(find.text('12'), findsWidgets);
+    tester.semantics.increase(find.semantics.byLabel('분'));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 0, minute: 10));
+
+    await pump(tester, const TimeOfDay(hour: 12, minute: 0));
+    tester.semantics.increase(find.semantics.byLabel('분'));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 12, minute: 10));
+
+    await pump(tester, const TimeOfDay(hour: 12, minute: 0));
+    tester.semantics.decrease(find.semantics.byLabel('오전 오후'));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 0, minute: 0));
+    handle.dispose();
+  });
+
+  testWidgets('분이 간격의 배수가 아니면 바로 알린다', (tester) async {
+    await pump(tester, const TimeOfDay(hour: 9, minute: 35));
+    expect(tester.takeException(), isA<AssertionError>());
+  });
+
+  testWidgets('바퀴가 도는 중에 부모가 값을 바꾸면 그 값을 따른다', (tester) async {
+    await pump(tester, const TimeOfDay(hour: 9, minute: 0));
+    await tester.tapAt(column(tester, 1, dy: 48));
+    await tester.pump(const Duration(milliseconds: 100));
+    rebuild?.call(() => current = const TimeOfDay(hour: 11, minute: 0));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 11, minute: 0));
+    expect(changes, isEmpty);
   });
 }
