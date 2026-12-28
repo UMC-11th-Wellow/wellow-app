@@ -174,47 +174,84 @@ void main() {
     const earliest = TimeOfDay(hour: 6, minute: 0);
     const midnight = TimeOfDay(hour: 0, minute: 0);
 
-    String? hourValue(WidgetTester tester) =>
-        tester.getSemantics(find.bySemanticsLabel('시')).getSemanticsData().value;
+    SemanticsData wheel(WidgetTester tester, String label) =>
+        tester.getSemantics(find.bySemanticsLabel(label)).getSemanticsData();
 
-    testWidgets('범위 밖 시각에서 멈추면 가장 가까운 범위 안 시각으로 돌아간다', (tester) async {
+    Future<void> pumpCall(WidgetTester tester, TimeOfDay value) =>
+        pump(tester, value, earliest: earliest, latest: midnight);
+
+    testWidgets('오전에는 시 바퀴에 12(자정)와 6~11만 나온다', (tester) async {
       final handle = tester.ensureSemantics();
-      await pump(tester, const TimeOfDay(hour: 6, minute: 0), earliest: earliest, latest: midnight);
+      await pumpCall(tester, const TimeOfDay(hour: 6, minute: 0));
+      expect(wheel(tester, '시').value, '6');
+      // 바로 위 칸이 5가 아니라 12(자정)다.
+      expect(find.text('5'), findsNothing);
+      expect(find.text('4'), findsNothing);
+      expect(find.text('12'), findsOneWidget);
+
       tester.semantics.decrease(find.semantics.byLabel('시'));
       await tester.pumpAndSettle();
-      expect(current, const TimeOfDay(hour: 6, minute: 0));
-      expect(hourValue(tester), '6');
-
-      // 오후 1시에서 오전으로 바꾸면 새벽 1시가 되어 범위 밖이다. 더 가까운 자정으로 간다.
-      await pump(
-        tester,
-        const TimeOfDay(hour: 13, minute: 0),
-        earliest: earliest,
-        latest: midnight,
-      );
-      tester.semantics.decrease(find.semantics.byLabel('오전 오후'));
-      await tester.pumpAndSettle();
       expect(current, midnight);
-      expect(hourValue(tester), '12');
+      expect(wheel(tester, '시').value, '12');
+      // 12가 오전 시 바퀴의 처음이라 더 내려가지 않고, 올리면 6시다.
+      expect(wheel(tester, '시').hasAction(SemanticsAction.decrease), isFalse);
+      tester.semantics.increase(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, earliest);
       handle.dispose();
     });
 
-    testWidgets('범위의 양 끝(오전 6:00, 오전 12:00)은 고를 수 있다', (tester) async {
+    testWidgets('자정(오전 12시)이면 분 바퀴에 00만 나온다', (tester) async {
       final handle = tester.ensureSemantics();
-      await pump(
-        tester,
-        const TimeOfDay(hour: 23, minute: 50),
-        earliest: earliest,
-        latest: midnight,
-      );
+      await pumpCall(tester, midnight);
+      expect(wheel(tester, '분').value, '00');
+      expect(wheel(tester, '분').hasAction(SemanticsAction.increase), isFalse);
+      expect(wheel(tester, '분').hasAction(SemanticsAction.decrease), isFalse);
+      expect(find.text('10'), findsNothing);
+      expect(find.text('50'), findsNothing);
+
+      // 오전 6:30에서 12시로 내리면 12:30은 고를 수 없으니 12:00이 된다.
+      await pumpCall(tester, const TimeOfDay(hour: 6, minute: 30));
+      tester.semantics.decrease(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, midnight);
+      handle.dispose();
+    });
+
+    testWidgets('오전·오후를 바꿔 고를 수 없는 시각이 되면 가장 가까운 시각으로 옮긴다', (tester) async {
+      final handle = tester.ensureSemantics();
+      // 오후 1시 → 오전 1시는 없다. 더 가까운 자정으로 간다.
+      await pumpCall(tester, const TimeOfDay(hour: 13, minute: 0));
+      tester.semantics.decrease(find.semantics.byLabel('오전 오후'));
+      await tester.pumpAndSettle();
+      expect(current, midnight);
+      expect(wheel(tester, '시').value, '12');
+
+      // 오후 11:50 → 오전 11:50은 고를 수 있어 그대로다.
+      await pumpCall(tester, const TimeOfDay(hour: 23, minute: 50));
+      tester.semantics.decrease(find.semantics.byLabel('오전 오후'));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 11, minute: 50));
+
+      // 자정 → 오후 12:00(정오)
+      await pumpCall(tester, midnight);
+      tester.semantics.increase(find.semantics.byLabel('오전 오후'));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 12, minute: 0));
+      handle.dispose();
+    });
+
+    testWidgets('오후에는 12~11시를 모두 고르고 끝에서 처음으로 돈다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCall(tester, const TimeOfDay(hour: 23, minute: 50));
       tester.semantics.increase(find.semantics.byLabel('분'));
       await tester.pumpAndSettle();
       expect(current, const TimeOfDay(hour: 23, minute: 0));
 
-      await pump(tester, const TimeOfDay(hour: 7, minute: 0), earliest: earliest, latest: midnight);
+      await pumpCall(tester, const TimeOfDay(hour: 12, minute: 0));
       tester.semantics.decrease(find.semantics.byLabel('시'));
       await tester.pumpAndSettle();
-      expect(current, earliest);
+      expect(current, const TimeOfDay(hour: 23, minute: 0));
       handle.dispose();
     });
 

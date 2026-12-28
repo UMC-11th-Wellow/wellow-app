@@ -28,7 +28,9 @@ class WellowTimePicker extends StatelessWidget {
   /// 고를 수 있는 처음과 마지막 시각(둘 다 포함). 주지 않으면 하루 내내 고를 수 있다.
   /// [latest]가 [earliest]보다 이르면 자정을 넘는 범위다. 전화 시각은
   /// `callTimeEarliest`(오전 6:00)~`callTimeLatest`(오전 12:00)를 준다.
-  /// 범위 밖에서 바퀴가 멈추면 가장 가까운 범위 안 시각으로 돌아간다.
+  /// 바퀴에는 고를 수 있는 시각만 나온다. 이때 오전 시 바퀴는 12(자정), 6~11이고,
+  /// 자정이면 분 바퀴는 00뿐이다. 오전·오후를 바꿔 고를 수 없는 시각이 되면
+  /// 가장 가까운 시각으로 옮긴다.
   final TimeOfDay? earliest;
   final TimeOfDay? latest;
 
@@ -46,17 +48,20 @@ class WellowTimePicker extends StatelessWidget {
     );
     assert(_inRange(_minutesOf(value)), 'value($value)가 earliest~latest 범위 밖이다');
     final l10n = AppLocalizations.of(context);
-    final minuteIndex = value.minute ~/ minuteInterval;
-    // 시 바퀴는 0~11칸이고 0칸을 "12"로 보여 준다. TimeOfDay.hourOfPeriod는 정오·자정에 12를
-    // 돌려줘서 칸 번호로 쓸 수 없다.
-    final hourIndex = value.hour % 12;
+    final period = value.period.index;
+    // 시 칸은 0~11이고 0을 "12"로 보여 준다. TimeOfDay.hourOfPeriod는 정오·자정에 12를
+    // 돌려줘서 칸 값으로 쓸 수 없다.
+    final hour = value.hour % 12;
+    final periods = [0, 1].where((p) => _hoursIn(p).isNotEmpty).toList();
+    final hours = _hoursIn(period);
+    final minutes = _minutesIn(period, hour);
 
     void emit({int? period, int? hour, int? minute}) {
-      final p = period ?? value.period.index;
-      final h = hour ?? hourIndex;
-      final m = minute ?? minuteIndex * minuteInterval;
-      final next = _closestInRange(p * 12 * 60 + h * 60 + m);
-      // 범위 끝에서 밖으로 돌린 경우 값이 그대로다. 바퀴는 스스로 원래 값으로 돌아간다.
+      final next = _closest(
+        period ?? value.period.index,
+        hour ?? value.hour % 12,
+        minute ?? value.minute,
+      );
       if (next != value) onChanged(next);
     }
 
@@ -84,31 +89,32 @@ class WellowTimePicker extends StatelessWidget {
                 Expanded(
                   child: _Wheel(
                     semanticLabel: l10n.timePickerPeriod,
-                    itemCount: 2,
+                    itemCount: periods.length,
                     looping: false,
-                    selected: value.period.index,
-                    labelOf: (i) => i == 0 ? l10n.timeAm : l10n.timePm,
-                    onSelected: (i) => emit(period: i),
+                    selected: periods.indexOf(period),
+                    labelOf: (i) => periods[i] == 0 ? l10n.timeAm : l10n.timePm,
+                    onSelected: (i) => emit(period: periods[i]),
                   ),
                 ),
                 Expanded(
                   child: _Wheel(
                     semanticLabel: l10n.timePickerHour,
-                    itemCount: 12,
-                    looping: true,
-                    selected: hourIndex,
-                    labelOf: (i) => '${i == 0 ? 12 : i}',
-                    onSelected: (i) => emit(hour: i),
+                    itemCount: hours.length,
+                    // 12칸이 다 있을 때만 끝에서 처음으로 돈다.
+                    looping: hours.length == 12,
+                    selected: hours.indexOf(hour),
+                    labelOf: (i) => '${hours[i] == 0 ? 12 : hours[i]}',
+                    onSelected: (i) => emit(hour: hours[i]),
                   ),
                 ),
                 Expanded(
                   child: _Wheel(
                     semanticLabel: l10n.timePickerMinute,
-                    itemCount: 60 ~/ minuteInterval,
-                    looping: true,
-                    selected: minuteIndex,
-                    labelOf: (i) => (i * minuteInterval).toString().padLeft(2, '0'),
-                    onSelected: (i) => emit(minute: i * minuteInterval),
+                    itemCount: minutes.length,
+                    looping: minutes.length == 60 ~/ minuteInterval,
+                    selected: minutes.indexOf(value.minute),
+                    labelOf: (i) => minutes[i].toString().padLeft(2, '0'),
+                    onSelected: (i) => emit(minute: minutes[i]),
                   ),
                 ),
               ],
@@ -121,8 +127,6 @@ class WellowTimePicker extends StatelessWidget {
 }
 
 extension on WellowTimePicker {
-  static const _day = 24 * 60;
-
   int _minutesOf(TimeOfDay t) => t.hour * 60 + t.minute;
 
   bool _inRange(int m) {
@@ -132,15 +136,45 @@ extension on WellowTimePicker {
     return a <= b ? m >= a && m <= b : m >= a || m <= b;
   }
 
-  /// [m]분이 범위 안이면 그대로, 밖이면 더 가까운 범위 끝. 같으면 처음 시각.
-  TimeOfDay _closestInRange(int m) {
-    final from = earliest, to = latest;
-    if (from == null || to == null || _inRange(m)) {
-      return TimeOfDay(hour: m ~/ 60, minute: m % 60);
+  bool _allows(int period, int hour, int minute) =>
+      minute % minuteInterval == 0 && _inRange(period * 12 * 60 + hour * 60 + minute);
+
+  /// [period](0 오전, 1 오후)에 고를 수 있는 시 칸(0~11).
+  List<int> _hoursIn(int period) => [
+    for (var h = 0; h < 12; h++)
+      if (_minutesIn(period, h).isNotEmpty) h,
+  ];
+
+  /// [period]의 [hour]시에 고를 수 있는 분.
+  List<int> _minutesIn(int period, int hour) => [
+    for (var m = 0; m < 60; m += minuteInterval)
+      if (_allows(period, hour, m)) m,
+  ];
+
+  /// 고를 수 있으면 그대로, 아니면 같은 시의 가장 가까운 분, 그것도 없으면 같은 오전·오후에서
+  /// 가장 가까운 시각. 거리가 같으면 늦은 쪽(예: 오전 3:00 → 6:00).
+  TimeOfDay _closest(int period, int hour, int minute) {
+    TimeOfDay at(int h, int m) => TimeOfDay(hour: period * 12 + h, minute: m);
+    if (_allows(period, hour, minute)) return at(hour, minute);
+    final sameHour = _minutesIn(period, hour);
+    if (sameHour.isNotEmpty) {
+      return at(hour, _nearestOf(sameHour, minute));
     }
-    final toEarliest = (_minutesOf(from) - m) % _day;
-    final fromLatest = (m - _minutesOf(to)) % _day;
-    return toEarliest <= fromLatest ? from : to;
+    final target = hour * 60 + minute;
+    final options = [
+      for (final h in _hoursIn(period))
+        for (final m in _minutesIn(period, h)) h * 60 + m,
+    ];
+    final best = _nearestOf(options, target);
+    return at(best ~/ 60, best % 60);
+  }
+
+  static int _nearestOf(List<int> sorted, int target) {
+    var best = sorted.first;
+    for (final v in sorted) {
+      if ((v - target).abs() <= (best - target).abs()) best = v;
+    }
+    return best;
   }
 }
 
@@ -189,6 +223,13 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(_Wheel old) {
     super.didUpdateWidget(old);
+    // 다른 바퀴 때문에 칸 목록이 바뀌면(예: 자정이 되어 분이 00만 남음) 칸 번호가 달라지므로
+    // 지금 값의 칸으로 바로 옮긴다.
+    if (old.itemCount != widget.itemCount || old.looping != widget.looping) {
+      _position.stop();
+      _position.value = widget.selected.toDouble();
+      return;
+    }
     // 손가락으로 끄는 중에는 손가락을 따른다.
     if (_dragging) return;
     if (_position.isAnimating) {
