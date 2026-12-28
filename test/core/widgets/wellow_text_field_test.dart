@@ -58,4 +58,14 @@ void main() {
     await pump(tester, text: '가나다라마바사아자차');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('VoiceOver가 글 쓰는 칸 하나에서 이름과 쓴 글을 같이 읽는다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, text: '조이');
+    final data = tester.getSemantics(find.byType(EditableText)).getSemanticsData();
+    expect(data.flagsCollection.isTextField, isTrue);
+    expect(data.label, '어떻게 불러 드릴까요?');
+    expect(data.value, '조이');
+    handle.dispose();
+  });
 }

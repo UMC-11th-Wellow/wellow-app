@@ -47,7 +47,8 @@ class WellowSheetHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: WellowSpacing.s4 + _tapSize),
                 child: Text(
                   title,
-                  maxLines: 1,
+                  // 글자를 키우면 두 줄까지 쓴다(컨벤션 8절).
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: WellowTextStyles.t6.copyWith(color: WellowColors.labelStrong),

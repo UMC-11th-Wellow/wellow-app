@@ -29,7 +29,7 @@ class WellowChoice extends StatelessWidget {
   final String title;
   final String subtitle;
   final WellowChoiceType type;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   /// [WellowChoiceType.link]에서는 쓰지 않는다.
   final bool isSelected;
