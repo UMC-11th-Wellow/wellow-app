@@ -20,10 +20,13 @@ class WellowToggleRow extends StatelessWidget {
 
   static const double minHeight = 72;
 
+  // Figma F7-04a: 못 쓰는 줄은 줄 전체를 45%로 흐리게 그린다.
+  static const double _disabledOpacity = 0.45;
+
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
-    return Semantics(
+    final row = Semantics(
       toggled: value,
       enabled: onChanged != null,
       child: InkWell(
@@ -58,6 +61,8 @@ class WellowToggleRow extends StatelessWidget {
         ),
       ),
     );
+    if (onChanged != null) return row;
+    return Opacity(opacity: _disabledOpacity, child: row);
   }
 }
 

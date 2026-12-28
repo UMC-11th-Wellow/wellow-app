@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wellow_app/core/design/wellow_colors.dart';
 import 'package:wellow_app/core/widgets/wellow_divider.dart';
 
 void main() {
@@ -13,6 +14,7 @@ void main() {
               children: [
                 WellowDivider.section(key: Key('section')),
                 WellowDivider.boundary(key: Key('boundary')),
+                WellowDivider.list(key: Key('list')),
               ],
             ),
           ),
@@ -21,5 +23,14 @@ void main() {
     );
     expect(tester.getSize(find.byKey(const Key('section'))), const Size(360, 4));
     expect(tester.getSize(find.byKey(const Key('boundary'))), const Size(360, 1));
+    expect(tester.getSize(find.byKey(const Key('list'))), const Size(360, 1));
+  });
+
+  testWidgets('목록 선은 Figma Divider / List & Inset처럼 surfaceLow 색이다', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: WellowDivider.list())));
+    final box = tester.widget<ColoredBox>(
+      find.descendant(of: find.byType(WellowDivider), matching: find.byType(ColoredBox)),
+    );
+    expect(box.color, WellowColors.surfaceLow);
   });
 }

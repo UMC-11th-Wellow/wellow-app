@@ -12,7 +12,10 @@ enum WellowNoticeTone {
   caution(WellowColors.primaryLow, WellowColors.pointRed),
 
   /// 옅은 주황 바탕에 진한 주황 제목. 따로 챙겨야 할 일을 알린다(`Plan`).
-  plan(WellowColors.primaryLow, WellowColors.primaryHigh);
+  plan(WellowColors.primaryLow, WellowColors.primaryHigh),
+
+  /// 옅은 살구색 바탕에 주황 제목. 요금을 알린다(`Price`, F8-03).
+  price(WellowColors.noticePriceBg, WellowColors.primary);
 
   const WellowNoticeTone(this.background, this.titleColor);
 

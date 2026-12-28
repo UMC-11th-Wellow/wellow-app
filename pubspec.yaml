@@ -30,6 +30,7 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/icons/
+    - assets/souvenirs/
   fonts:
     - family: Pretendard
       fonts:
