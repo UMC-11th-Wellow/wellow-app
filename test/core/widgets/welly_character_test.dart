@@ -20,6 +20,19 @@ void main() {
     expect(tester.getSize(find.byType(WellyCharacter)), const Size(150, 165));
   });
 
+  testWidgets('부모가 너비를 줄여도 10:11 비율을 지킨다', (tester) async {
+    await tester.pumpWidget(
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 120),
+          child: const WellyCharacter(pose: WellyPose.front, width: 166),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(WellyCharacter)), const Size(120, 132));
+  });
+
   testWidgets('꾸밈 그림이라 VoiceOver가 읽지 않는다', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
@@ -30,6 +43,9 @@ void main() {
     );
 
     expect(find.bySemanticsLabel(RegExp('.')), findsNothing);
+    // 테스트 환경에서는 그림을 VoiceOver에서 빼지 않아도 위 검사가 통과한다.
+    // 그래서 그림이 VoiceOver에서 빠지도록 그려지는지도 직접 확인한다.
+    expect(tester.widget<Image>(find.byType(Image)).excludeFromSemantics, isTrue);
     semantics.dispose();
   });
 }

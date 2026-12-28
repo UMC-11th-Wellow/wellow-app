@@ -29,10 +29,13 @@ class WellyCharacter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 높이를 따로 정하지 않고 비율만 지켜서, 부모가 너비를 줄여도 10:11 틀이 유지되게 한다.
     return SizedBox(
       width: width,
-      height: width * heightRatio,
-      child: Image.asset(pose.assetPath, fit: BoxFit.contain, excludeFromSemantics: true),
+      child: AspectRatio(
+        aspectRatio: 1 / heightRatio,
+        child: Image.asset(pose.assetPath, fit: BoxFit.contain, excludeFromSemantics: true),
+      ),
     );
   }
 }
