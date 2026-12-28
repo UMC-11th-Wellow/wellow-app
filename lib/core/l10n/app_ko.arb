@@ -18,5 +18,10 @@
   "souvenirLeafBookmark": "나뭇잎 책갈피",
   "souvenirShinyPebble": "반짝이는 조약돌",
   "souvenirWarmTeacup": "따뜻한 찻잔",
-  "souvenirFourLeafClover": "네잎클로버"
+  "souvenirFourLeafClover": "네잎클로버",
+  "timeAm": "오전",
+  "timePm": "오후",
+  "timePickerPeriod": "오전 오후",
+  "timePickerHour": "시",
+  "timePickerMinute": "분"
 }

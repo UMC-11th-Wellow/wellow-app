@@ -1,0 +1,112 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
+import 'package:wellow_app/core/widgets/wellow_time_picker.dart';
+
+void main() {
+  late TimeOfDay current;
+  final changes = <TimeOfDay>[];
+
+  Future<void> pump(WidgetTester tester, TimeOfDay value) {
+    current = value;
+    changes.clear();
+    return tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 320,
+              child: StatefulBuilder(
+                builder: (context, setState) => WellowTimePicker(
+                  value: current,
+                  onChanged: (t) => setState(() {
+                    current = t;
+                    changes.add(t);
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 각 바퀴의 가로 가운데.
+  Offset column(WidgetTester tester, int i, {double dy = 0}) {
+    final rect = tester.getRect(find.byType(WellowTimePicker));
+    return Offset(rect.left + rect.width / 6 * (i * 2 + 1), rect.center.dy + dy);
+  }
+
+  testWidgets('Figma처럼 높이 204에 고른 시각을 가운데 줄에 보여 준다', (tester) async {
+    await pump(tester, const TimeOfDay(hour: 22, minute: 0));
+    expect(tester.getSize(find.byType(WellowTimePicker)).height, 204);
+    final center = tester.getCenter(find.byType(WellowTimePicker)).dy;
+    expect(tester.getCenter(find.text('오후')).dy, closeTo(center, 0.5));
+    expect(tester.getCenter(find.text('10').first).dy, closeTo(center, 0.5));
+    expect(tester.getCenter(find.text('00')).dy, closeTo(center, 0.5));
+  });
+
+  testWidgets('시 바퀴를 한 줄 위로 올리면 다음 시각이 된다', (tester) async {
+    await pump(tester, const TimeOfDay(hour: 22, minute: 0));
+    // 손가락이 처음 움직이는 약 18은 끌기로 치지 않아서 한 줄(36)보다 조금 더 끈다.
+    await tester.dragFrom(column(tester, 1), const Offset(0, -50));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 23, minute: 0));
+  });
+
+  testWidgets('아래 줄을 누르면 그 값으로 간다', (tester) async {
+    await pump(tester, const TimeOfDay(hour: 9, minute: 30));
+    await tester.tapAt(column(tester, 2, dy: 48));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 9, minute: 40));
+  });
+
+  testWidgets('분과 시는 끝에서 처음으로 이어서 돈다', (tester) async {
+    await pump(tester, const TimeOfDay(hour: 23, minute: 50));
+    await tester.tapAt(column(tester, 2, dy: 48));
+    await tester.pumpAndSettle();
+    expect(current.minute, 0);
+    await tester.tapAt(column(tester, 1, dy: 48));
+    await tester.pumpAndSettle();
+    // 오후 11시 다음은 오후 12시(정오가 아니라 같은 오후 칸의 12). 오전·오후는 따로 고른다.
+    expect(current, const TimeOfDay(hour: 12, minute: 0));
+  });
+
+  testWidgets('오전·오후는 돌지 않는다', (tester) async {
+    await pump(tester, const TimeOfDay(hour: 22, minute: 0));
+    await tester.tapAt(column(tester, 0, dy: 48));
+    await tester.pumpAndSettle();
+    expect(changes, isEmpty);
+  });
+
+  testWidgets('VoiceOver에서 칸마다 위아래로 쓸어 값을 바꾼다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, const TimeOfDay(hour: 9, minute: 0));
+    final minute = tester.getSemantics(find.bySemanticsLabel('분'));
+    expect(minute.getSemanticsData().value, '00');
+    minute.owner!.performAction(minute.id, SemanticsAction.increase);
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 9, minute: 10));
+
+    final period = tester.getSemantics(find.bySemanticsLabel('오전 오후'));
+    expect(period.getSemanticsData().hasAction(SemanticsAction.decrease), isFalse);
+    period.owner!.performAction(period.id, SemanticsAction.increase);
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 21, minute: 10));
+    handle.dispose();
+  });
+
+  testWidgets('글자를 2배로 키워도 320pt 화면에서 잘리지 않는다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pump(tester, const TimeOfDay(hour: 22, minute: 0));
+    expect(tester.takeException(), isNull);
+  });
+}
