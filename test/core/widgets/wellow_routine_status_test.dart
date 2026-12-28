@@ -63,4 +63,17 @@ void main() {
     await pump(tester, value: WellowRoutineState.done, onChanged: (_) {});
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('칸 위아래 여백까지 눌러져서 누르는 영역이 44 이상이다', (tester) async {
+    WellowRoutineState? picked;
+    await pump(tester, onChanged: (s) => picked = s);
+    final box = tester.getRect(find.byType(WellowRoutineStatus));
+    final done = tester.getCenter(find.text('완료'));
+    // 칸(40) 바깥, 컴포넌트 맨 위 여백을 누른다.
+    await tester.tapAt(Offset(done.dx, box.top + 1));
+    expect(picked, WellowRoutineState.done);
+    picked = null;
+    await tester.tapAt(Offset(done.dx, box.bottom - 1));
+    expect(picked, WellowRoutineState.done);
+  });
 }

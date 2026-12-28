@@ -9,9 +9,6 @@ class WellowDivider extends StatelessWidget {
   /// `Divider / Boundary`. 목록 줄이나 안쪽 요소 사이에 쓰는 두께 1의 선.
   const WellowDivider.boundary({super.key}) : thickness = 1, color = WellowColors.onSurfaceLowest;
 
-  /// `Divider / List`. 목록 줄 사이에 쓰는 두께 1의 조금 진한 선.
-  const WellowDivider.list({super.key}) : thickness = 1, color = WellowColors.dividerList;
-
   final double thickness;
   final Color color;
 

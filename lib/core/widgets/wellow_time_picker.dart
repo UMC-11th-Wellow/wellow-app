@@ -126,6 +126,7 @@ class _Wheel extends StatefulWidget {
 
 class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
   // 가운데에 온 줄의 번호(소수 포함). 돌아가는 바퀴는 범위를 넘어 계속 커지거나 작아진다.
+  // vsync에 this, 처음 값에 widget.selected가 필요한데 필드를 선언할 때는 둘 다 쓸 수 없어 late로 만든다.
   late final AnimationController _position = AnimationController.unbounded(
     vsync: this,
     value: widget.selected.toDouble(),
@@ -162,12 +163,17 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
 
   Future<void> _settleTo(int target) async {
     target = _clamp(target);
-    await _position.animateTo(
-      target.toDouble(),
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-    );
-    if (!mounted) return;
+    // iOS "동작 줄이기"를 켠 사람에게는 미끄러지지 않고 바로 멈춘다.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _position.value = target.toDouble();
+    } else {
+      await _position.animateTo(
+        target.toDouble(),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      if (!mounted) return;
+    }
     final index = _wrap(target);
     if (index != widget.selected) widget.onSelected(index);
   }
@@ -250,6 +256,7 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
 
   Widget _buildRow(int i, double d, TextStyle selectedStyle, TextStyle otherStyle) {
     final t = d.abs().clamp(0.0, 1.0);
+    // lerp는 두 스타일이 모두 null일 때만 null을 돌려준다. 여기서는 둘 다 있으니 null이 아니다.
     final style = TextStyle.lerp(selectedStyle, otherStyle, t)!;
     const box = _Wheel.selectedHeight;
     return Positioned(

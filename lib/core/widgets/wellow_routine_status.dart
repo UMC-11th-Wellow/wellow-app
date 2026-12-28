@@ -30,7 +30,8 @@ class WellowRoutineStatus extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: minHeight),
       // Figma는 좌우 5. 간격 토큰에 없어 4를 쓴다.
-      padding: const EdgeInsets.all(WellowSpacing.s4),
+      // 위아래 여백 4는 칸이 가져가서, 칸을 누르는 영역이 48이 되게 한다.
+      padding: const EdgeInsets.symmetric(horizontal: WellowSpacing.s4),
       decoration: const BoxDecoration(
         color: WellowColors.surfaceLowest,
         borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -67,24 +68,37 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      button: onTap != null,
-      child: Material(
-        color: selected ? WellowColors.onSurface : Colors.transparent,
-        borderRadius: _radius,
-        child: InkWell(
+    // 바깥(여백 포함)과 안쪽(눌림 효과) 두 곳이 누름을 받으므로, VoiceOver에는 한 칸으로 합친다.
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        button: onTap != null,
+        // 보이는 칸은 40이지만 위아래 여백 4까지 눌러지게 해 누르는 영역을 48로 만든다(컨벤션 8절).
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          borderRadius: _radius,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: Center(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: WellowTextStyles.t8.copyWith(
-                  color: selected ? WellowColors.surface : WellowColors.onSurfaceContainerHighest,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: WellowSpacing.s4),
+            child: Material(
+              color: selected ? WellowColors.onSurface : Colors.transparent,
+              borderRadius: _radius,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: _radius,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  child: Center(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: WellowTextStyles.t8.copyWith(
+                        color: selected
+                            ? WellowColors.surface
+                            : WellowColors.onSurfaceContainerHighest,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

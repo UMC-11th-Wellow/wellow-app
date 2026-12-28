@@ -52,9 +52,6 @@ abstract final class WellowColors {
   static const badgeUnconfirmedBg = Color(0xFFF1F3F5);
   static const badgeUnconfirmedFg = Color(0xFF505966);
 
-  /// `Divider / List`
-  static const dividerList = Color(0xFFC6C6C8);
-
   /// `Wellow V2 / Notice` · Price
   static const noticePriceBg = Color(0xFFFFF5EB);
 }

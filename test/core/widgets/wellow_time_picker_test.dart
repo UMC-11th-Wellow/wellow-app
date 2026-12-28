@@ -109,4 +109,17 @@ void main() {
     await pump(tester, const TimeOfDay(hour: 22, minute: 0));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('동작 줄이기를 켜면 미끄러지지 않고 바로 그 값에 멈춘다', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pump(tester, const TimeOfDay(hour: 22, minute: 0));
+    await tester.dragFrom(column(tester, 1), const Offset(0, -50));
+    // 한 프레임만 그려도 이미 다음 시각이다(보통은 0.25초 동안 미끄러진다).
+    await tester.pump();
+    expect(current, const TimeOfDay(hour: 23, minute: 0));
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 }
