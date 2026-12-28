@@ -40,13 +40,14 @@ class WellowNotice extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: minHeight, minWidth: double.infinity),
       padding: const EdgeInsets.all(WellowSpacing.s16),
-      alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: tone.background,
         borderRadius: const BorderRadius.all(Radius.circular(14)),
       ),
       child: Column(
+        // 최소 높이보다 짧은 글은 위아래 가운데에 둔다. 부모가 높이를 넉넉히 줘도 늘어나지 않는다.
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(title, style: WellowTextStyles.t7.copyWith(color: tone.titleColor)),

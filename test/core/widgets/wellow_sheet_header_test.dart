@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,16 @@ void main() {
     await pump(tester, onClose: () => closed++);
     await tester.tap(find.bySemanticsLabel('닫기'));
     expect(closed, 1);
+  });
+
+  testWidgets('VoiceOver로 두 번 탭해도 onClose가 불린다', (tester) async {
+    final handle = tester.ensureSemantics();
+    var closed = 0;
+    await pump(tester, onClose: () => closed++);
+    final node = tester.getSemantics(find.bySemanticsLabel('닫기'));
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    expect(closed, 1);
+    handle.dispose();
   });
 
   testWidgets('Figma처럼 높이 68에 제목은 가운데, 닫기 아이콘은 오른쪽 16에 온다', (tester) async {

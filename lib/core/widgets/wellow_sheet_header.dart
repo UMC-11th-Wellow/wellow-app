@@ -60,6 +60,8 @@ class WellowSheetHeader extends StatelessWidget {
                   button: true,
                   label: AppLocalizations.of(context).commonClose,
                   excludeSemantics: true,
+                  // 자식의 탭 동작이 가려지므로 VoiceOver 두 번 탭도 여기서 받는다.
+                  onTap: onClose,
                   child: InkResponse(
                     onTap: onClose,
                     radius: _tapSize / 2,

@@ -45,4 +45,23 @@ void main() {
     expect(tester.takeException(), isNull);
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
   });
+
+  testWidgets('값이 길면 줄을 바꿔서 글자 2배·320pt에서도 화면을 넘지 않는다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WellowSettingRow(title: '알림 시간', value: '매일 오전 9시부터 오후 10시까지', onTap: () {}),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopRight(find.text('  ›')).dx, 320 - 16);
+    expect(tester.getTopLeft(find.text('알림 시간')).dx, 16);
+  });
 }

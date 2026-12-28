@@ -24,4 +24,26 @@ void main() {
     expect(tester.getBottomLeft(find.byType(WellowButton)).dy, 700 - 34 - 16);
     expect(tester.getSize(find.byType(WellowButton)).width, 360 - 16 * 2);
   });
+
+  testWidgets('extendBody와 같이 쓰면 위쪽 그라데이션이 본문 위에 겹친다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 700);
+    addTearDown(tester.view.reset);
+
+    const bodyKey = Key('body');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          extendBody: true,
+          body: const ColoredBox(key: bodyKey, color: Color(0xFF000000), child: SizedBox.expand()),
+          bottomNavigationBar: WellowBottomAction(
+            child: WellowButton(label: '확인', onPressed: () {}),
+          ),
+        ),
+      ),
+    );
+
+    final fadeTop = tester.getTopLeft(find.byType(WellowBottomAction)).dy;
+    expect(tester.getBottomLeft(find.byKey(bodyKey)).dy, greaterThan(fadeTop + 16));
+  });
 }

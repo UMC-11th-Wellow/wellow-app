@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +25,16 @@ void main() {
     await pump(tester, () => backed++);
     await tester.tap(find.bySemanticsLabel('뒤로 가기'));
     expect(backed, 1);
+  });
+
+  testWidgets('VoiceOver로 두 번 탭해도 onBack이 불린다', (tester) async {
+    final handle = tester.ensureSemantics();
+    var backed = 0;
+    await pump(tester, () => backed++);
+    final node = tester.getSemantics(find.bySemanticsLabel('뒤로 가기'));
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    expect(backed, 1);
+    handle.dispose();
   });
 
   testWidgets('Figma처럼 아이콘이 왼쪽 16에 오고 누르는 영역은 44 이상이다', (tester) async {

@@ -19,6 +19,24 @@ void main() {
     expect(tester.widget<Text>(find.text('지난 기록은 남아요')).style?.color, WellowColors.pointRed);
   });
 
+  testWidgets('Center 안에 넣어도 짧은 글은 최소 높이 100을 넘지 않는다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: WellowNotice(title: '알림', body: '짧은 안내'),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(WellowNotice)).height, WellowNotice.minHeight);
+    // 짧은 글은 상자 위아래 가운데에 온다.
+    final box = tester.getRect(find.byType(WellowNotice));
+    final title = tester.getRect(find.text('알림'));
+    final body = tester.getRect(find.text('짧은 안내'));
+    expect(title.top - box.top, closeTo(box.bottom - body.bottom, 0.5));
+  });
+
   testWidgets('글자를 2배로 키워도 320pt 화면에서 잘리지 않는다', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 700);

@@ -31,6 +31,8 @@ class WellowHeader extends StatelessWidget implements PreferredSizeWidget {
               button: true,
               label: AppLocalizations.of(context).commonBack,
               excludeSemantics: true,
+              // 자식의 탭 동작이 가려지므로 VoiceOver 두 번 탭도 여기서 받는다.
+              onTap: onBack,
               child: InkResponse(
                 onTap: onBack,
                 radius: 24,

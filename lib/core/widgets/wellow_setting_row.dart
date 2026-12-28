@@ -37,12 +37,24 @@ class WellowSettingRow extends StatelessWidget {
                 horizontal: WellowSpacing.s16,
                 vertical: WellowSpacing.s8,
               ),
+              // 제목과 값이 각각 줄의 절반까지 쓰고, 넘치면 줄을 바꾼다.
+              // 짧으면 제목은 왼쪽, 값과 화살표는 오른쪽 끝에 붙는다.
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(child: Text(title, style: WellowTextStyles.t7)),
+                  Flexible(child: Text(title, style: WellowTextStyles.t7)),
                   const SizedBox(width: WellowSpacing.s8),
-                  Text(value, style: valueStyle),
-                  ExcludeSemantics(child: Text('  ›', style: valueStyle)),
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(value, style: valueStyle, textAlign: TextAlign.end),
+                        ),
+                        ExcludeSemantics(child: Text('  ›', style: valueStyle)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
