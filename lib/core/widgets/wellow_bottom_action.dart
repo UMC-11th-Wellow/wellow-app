@@ -33,11 +33,13 @@ class WellowBottomAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final keyboard = media.viewInsets.bottom;
-    // 키보드가 있으면 키보드 위 16, 없으면 홈 바만큼(홈 바가 없는 기기는 16).
-    final bottom = keyboard > 0
-        ? keyboard + WellowSpacing.s16
-        : math.max(media.padding.bottom, WellowSpacing.s16);
+    // 키보드 위 16과 홈 바(홈 바가 없는 기기는 16) 중 큰 값.
+    // 키보드가 올라오는 중에도 버튼이 홈 바 여백 아래로 내려가지 않는다.
+    // 홈 바는 viewPadding에서 읽는다. iOS는 키보드가 있으면 padding의 홈 바 몫을 0으로 줄인다.
+    final bottom = math.max(
+      media.viewInsets.bottom + WellowSpacing.s16,
+      math.max(media.viewPadding.bottom, WellowSpacing.s16),
+    );
 
     return Stack(
       clipBehavior: Clip.none,
