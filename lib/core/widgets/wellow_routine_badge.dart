@@ -20,9 +20,12 @@ enum WellowRoutineBadgeStatus {
 
 /// Figma `Wellow / Routine Badge`. 일별 기록에서 완료 여부를 빠르게 구분하는 작은 알약.
 class WellowRoutineBadge extends StatelessWidget {
-  const WellowRoutineBadge({required this.status, super.key});
+  const WellowRoutineBadge({required this.status, this.onTap, super.key});
 
   final WellowRoutineBadgeStatus status;
+
+  /// 누르면 할 일. F6-02에서는 "확인 안 됨 ›"을 눌러 그날 기록을 바꾼다(F6-02a).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +36,10 @@ class WellowRoutineBadge extends StatelessWidget {
       WellowRoutineBadgeStatus.unconfirmed => l10n.routineBadgeUnconfirmed,
     };
     final style = WellowTextStyles.b8.copyWith(color: status.foreground);
-    return Semantics(
+    final badge = Semantics(
       label: label,
+      button: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -54,5 +59,7 @@ class WellowRoutineBadge extends StatelessWidget {
         ),
       ),
     );
+    if (onTap == null) return badge;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: badge);
   }
 }

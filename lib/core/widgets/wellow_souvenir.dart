@@ -15,13 +15,20 @@ enum WellowSouvenirKind {
   final String asset;
 }
 
-/// Figma `Collectible`. 옅은 주황 64 원 안에 40 기념품 그림.
+/// Figma `Collectible`. 옅은 주황 원 안에 기념품 그림.
+///
+/// 원본 컴포넌트는 64지만 화면마다 크기를 바꿔 쓴다(F7-05 기념품함 72, F7-05a 홈 꾸미기 약 44).
+/// 그림은 원 지름의 0.625배(64일 때 40, 72일 때 45)다.
 class WellowSouvenir extends StatelessWidget {
-  const WellowSouvenir({required this.kind, super.key});
+  const WellowSouvenir({required this.kind, this.size = defaultSize, super.key});
 
   final WellowSouvenirKind kind;
 
-  static const double size = 64;
+  /// 원 지름.
+  final double size;
+
+  static const double defaultSize = 64;
+  static const double _iconRatio = 40 / 64;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +47,12 @@ class WellowSouvenir extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: const BoxDecoration(color: WellowColors.primaryLow, shape: BoxShape.circle),
-        child: SvgPicture.asset(kind.asset, width: 40, height: 40, excludeFromSemantics: true),
+        child: SvgPicture.asset(
+          kind.asset,
+          width: size * _iconRatio,
+          height: size * _iconRatio,
+          excludeFromSemantics: true,
+        ),
       ),
     );
   }

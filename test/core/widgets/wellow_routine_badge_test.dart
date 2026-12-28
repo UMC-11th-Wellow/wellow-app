@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
@@ -57,5 +58,31 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester, WellowRoutineBadgeStatus.unconfirmed);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('누를 수 있게 하면 손가락과 VoiceOver 모두 누를 수 있다', (tester) async {
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: WellowRoutineBadge(
+              status: WellowRoutineBadgeStatus.unconfirmed,
+              onTap: () => taps++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(WellowRoutineBadge));
+    expect(taps, 1);
+    final node = tester.getSemantics(find.bySemanticsLabel('확인 안 됨'));
+    expect(node.flagsCollection.isButton, isTrue);
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    expect(taps, 2);
+    handle.dispose();
   });
 }

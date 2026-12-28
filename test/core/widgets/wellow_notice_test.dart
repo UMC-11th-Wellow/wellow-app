@@ -54,7 +54,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('요금 안내는 옅은 살구색 바탕에 진한 주황 제목이다', (tester) async {
+  testWidgets('요금 안내는 옅은 살구색 바탕에 주황 제목이다', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -68,6 +68,6 @@ void main() {
     );
     final box = tester.widget<Container>(find.byType(Container).first);
     expect((box.decoration! as BoxDecoration).color, WellowColors.noticePriceBg);
-    expect(tester.widget<Text>(find.text('월 12,900원')).style?.color, WellowColors.primaryHigh);
+    expect(tester.widget<Text>(find.text('월 12,900원')).style?.color, WellowColors.primary);
   });
 }
