@@ -32,4 +32,8 @@ abstract final class WellowColors {
   static const fgDisabled = Color(0xFFD1D3D8);
   static const fgNeutral = Color(0xFF1A1C20);
   static const fgOnCriticalSolid = Color(0xFFFFFFFF);
+
+  // 시트 머리줄에 쓰인 변수. `label/strong` → [labelStrong].
+  static const labelStrong = Color(0xFF000000);
+  static const fillStrong = Color(0x2970737C);
 }
