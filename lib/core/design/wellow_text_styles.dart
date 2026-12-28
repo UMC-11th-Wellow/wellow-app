@@ -5,6 +5,7 @@ import 'package:wellow_app/core/design/wellow_colors.dart';
 abstract final class WellowTextStyles {
   static const fontFamily = 'Pretendard';
 
+  static final t2 = _style(24, 32, FontWeight.w600);
   static final t3 = _style(20, 28, FontWeight.w600);
   static final t4 = _style(18, 32, FontWeight.w600);
   static final t6 = _style(16, 24, FontWeight.w600);
