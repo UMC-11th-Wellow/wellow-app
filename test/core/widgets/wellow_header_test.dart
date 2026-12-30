@@ -53,4 +53,25 @@ void main() {
     await pump(tester, () {});
     expect(tester.getTopLeft(find.byType(InkResponse)).dy, 44 + (56 - 48) / 2);
   });
+
+  testWidgets('오른쪽 글자 버튼은 오른쪽 16에 오고 누르는 영역은 44 이상이다', (tester) async {
+    var tapped = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          appBar: WellowHeader(
+            onBack: () {},
+            action: WellowHeaderAction(label: '건너뛰기', onTap: () => tapped++),
+          ),
+        ),
+      ),
+    );
+    final text = find.text('건너뛰기');
+    expect(tester.getTopRight(text).dx, tester.getTopRight(find.byType(WellowHeader)).dx - 16);
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await tester.tap(text);
+    expect(tapped, 1);
+  });
 }
