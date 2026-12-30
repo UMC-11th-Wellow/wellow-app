@@ -9,7 +9,9 @@ import 'package:wellow_app/core/widgets/wellow_button.dart';
 import 'package:wellow_app/core/widgets/wellow_header.dart';
 import 'package:wellow_app/core/widgets/wellow_progress_bar.dart';
 import 'package:wellow_app/features/onboarding/application/onboarding_categories_notifier.dart';
+import 'package:wellow_app/features/onboarding/data/routine_category.dart';
 import 'package:wellow_app/features/onboarding/presentation/onboarding_category_tile.dart';
+import 'package:wellow_app/features/onboarding/presentation/routine_category_label.dart';
 
 /// F1-06 영역 고르기. 챙기고 싶은 영역을 1~2개 고른다.
 class OnboardingCategoryScreen extends ConsumerWidget {
@@ -78,39 +80,53 @@ class _CategoryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final isFull = selected.length >= OnboardingCategoriesNotifier.maxCount;
-
-    Widget tile(RoutineCategory category) {
-      final isSelected = selected.contains(category);
-      final (label, iconAsset) = switch (category) {
-        RoutineCategory.body => (l10n.onboardingCategoryBody, 'ic_category_body'),
-        RoutineCategory.mind => (l10n.onboardingCategoryMind, 'ic_category_mind'),
-        RoutineCategory.sleep => (l10n.onboardingCategorySleep, 'ic_category_sleep'),
-        RoutineCategory.relationship => (
-          l10n.onboardingCategoryRelationship,
-          'ic_category_relationship',
-        ),
-        RoutineCategory.hobby => (l10n.onboardingCategoryHobby, 'ic_category_hobby'),
-        RoutineCategory.space => (l10n.onboardingCategorySpace, 'ic_category_space'),
-      };
-      return Expanded(
-        child: OnboardingCategoryTile(
-          label: label,
-          iconAsset: 'assets/icons/$iconAsset.svg',
-          isSelected: isSelected,
-          onTap: isFull && !isSelected ? null : () => onToggle(category),
-        ),
-      );
-    }
-
     const categories = RoutineCategory.values;
+    final isFull = selected.length >= OnboardingCategoriesNotifier.maxCount;
     return Column(
       spacing: WellowSpacing.s8,
       children: [
         for (var i = 0; i < categories.length; i += 2)
-          Row(spacing: WellowSpacing.s8, children: [tile(categories[i]), tile(categories[i + 1])]),
+          Row(
+            spacing: WellowSpacing.s8,
+            children: [
+              for (final category in [categories[i], categories[i + 1]])
+                Expanded(
+                  child: _CategoryTile(
+                    category: category,
+                    isSelected: selected.contains(category),
+                    isFull: isFull,
+                    onToggle: onToggle,
+                  ),
+                ),
+            ],
+          ),
       ],
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    required this.category,
+    required this.isSelected,
+    required this.isFull,
+    required this.onToggle,
+  });
+
+  final RoutineCategory category;
+  final bool isSelected;
+
+  /// 이미 다 골라서 새로 고를 수 없는지. 고른 영역은 그래도 풀 수 있다.
+  final bool isFull;
+  final ValueChanged<RoutineCategory> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return OnboardingCategoryTile(
+      label: routineCategoryLabel(AppLocalizations.of(context), category),
+      iconAsset: 'assets/icons/ic_category_${category.name}.svg',
+      isSelected: isSelected,
+      onTap: isFull && !isSelected ? null : () => onToggle(category),
     );
   }
 }
