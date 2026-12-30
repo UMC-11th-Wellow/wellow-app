@@ -12,7 +12,12 @@ void main() {
       overrides: [
         routineCatalogProvider.overrideWith(
           (ref) => const [
-            CatalogRoutine(code: 'meditation', category: RoutineCategory.mind, name: '명상'),
+            CatalogRoutine(
+              code: 'meditation',
+              category: RoutineCategory.mind,
+              name: '명상',
+              goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+            ),
           ],
         ),
       ],
@@ -67,5 +72,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/onboarding/category');
     expect(tester.widget<WellowButton>(find.byType(WellowButton)).onPressed, isNotNull);
+  });
+
+  testWidgets('고른 루틴이 없는데 루틴 설정으로 들어오면 루틴 고르기로 보낸다', (tester) async {
+    final router = await pumpApp(tester);
+    for (final index in ['0', '-1', 'a']) {
+      router.go('/onboarding/routine/setting/$index');
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/onboarding/routine');
+    }
+  });
+
+  testWidgets('고른 루틴마다 설정 화면이 이어지고, 돌아가면 정한 값이 남아 있다', (tester) async {
+    final router = await pumpApp(tester);
+    ProviderScope.containerOf(tester.element(find.byType(WellowApp)))
+      ..read(onboardingRoutinesProvider.notifier).addCustom('비타민 챙기기')
+      ..read(onboardingRoutinesProvider.notifier).addCustom('기타 연습');
+    router.go('/onboarding/routine');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다음 (2/2)'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/onboarding/routine/setting/0');
+
+    await tester.tap(find.text('시간대'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('저녁'));
+    await tester.pump();
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/onboarding/routine/setting/1');
+    expect(find.textContaining('기타 연습'), findsOneWidget);
+    expect(find.text('저녁'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('뒤로 가기'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('비타민 챙기기'), findsOneWidget);
+    expect(find.text('저녁'), findsOneWidget);
   });
 }

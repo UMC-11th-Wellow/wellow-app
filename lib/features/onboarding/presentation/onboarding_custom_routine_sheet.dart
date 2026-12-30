@@ -9,21 +9,11 @@ import 'package:wellow_app/core/design/wellow_text_styles.dart';
 import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
 import 'package:wellow_app/features/onboarding/application/onboarding_routines_notifier.dart';
+import 'package:wellow_app/features/onboarding/presentation/onboarding_sheet.dart';
 
 /// F1-07a 직접 입력 시트를 연다. "추가하기"를 누르면 쓴 글을, 그냥 닫으면 null을 준다.
-Future<String?> showOnboardingCustomRoutineSheet(BuildContext context) => showModalBottomSheet(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: WellowColors.surface,
-  barrierColor: WellowColors.onSurface.withValues(alpha: 0.46),
-  barrierLabel: AppLocalizations.of(context).commonClose,
-  clipBehavior: Clip.antiAlias,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-  ),
-  builder: (context) => const OnboardingCustomRoutineSheet(),
-);
+Future<String?> showOnboardingCustomRoutineSheet(BuildContext context) =>
+    showOnboardingSheet(context, builder: (context) => const OnboardingCustomRoutineSheet());
 
 class OnboardingCustomRoutineSheet extends StatefulWidget {
   const OnboardingCustomRoutineSheet({super.key});

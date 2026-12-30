@@ -29,7 +29,6 @@ class OnboardingRoutineTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// 서버의 `catalogCode`(API 명세 2.4.1)마다 쓰는 아이콘 파일 이름. 모르는 코드면 아이콘 없이 보인다.
-  @visibleForTesting
   static const icons = {
     'body_walk': 'walk',
     'body_stretch': 'stretching',
