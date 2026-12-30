@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:wellow_app/core/config/app_config.dart';
 import 'package:wellow_app/core/network/api_exception.dart';
+import 'package:wellow_app/core/network/mock_api.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final client = http.Client();
+  final client = AppConfig.useMockApi ? createMockApi() : http.Client();
   ref.onDispose(client.close);
   return ApiClient(client, baseUrl: AppConfig.apiBaseUrl);
 });

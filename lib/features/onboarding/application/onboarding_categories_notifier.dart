@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// 루틴 영역. 이름은 서버의 루틴 분류 코드(`body`, `mind` …)와 같고, 순서는 화면에 놓이는 순서다.
-enum RoutineCategory { body, mind, sleep, relationship, hobby, space }
+import 'package:wellow_app/features/onboarding/data/routine_category.dart';
 
 /// 온보딩에서 고른 영역. 다음 화면(F1-07)의 추천 루틴을 고르는 데 쓴다.
 /// 온보딩 동안만 기억하고 서버로 보내지 않는다.
