@@ -4,7 +4,7 @@ import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 
 void main() {
-  late int doneCount;
+  var doneCount = 0;
 
   Future<void> pump(WidgetTester tester) {
     doneCount = 0;
