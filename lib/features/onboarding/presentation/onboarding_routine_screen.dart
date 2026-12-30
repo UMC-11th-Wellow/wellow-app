@@ -112,19 +112,20 @@ class _Catalog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final categories = ref.watch(onboardingCategoriesProvider);
+    final selected = [
+      for (final item in ref.watch(onboardingRoutinesProvider))
+        if (item is OnboardingCatalogRoutine) item.routine,
+    ];
     return switch (ref.watch(routineCatalogProvider)) {
-      AsyncValue(:final value?) => _CategorySections(
-        sections: [
-          for (final category in RoutineCategory.values)
-            if (categories.contains(category))
-              if (value.where((routine) => routine.category == category).toList()
-                  case final routines when routines.isNotEmpty)
-                (category, routines),
+      AsyncValue(:final value?) => _CategorySections(sections: _sections(categories, value)),
+      AsyncValue(:final error?, isLoading: false) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: WellowSpacing.s32,
+        children: [
+          // 고른 뒤 돌아왔을 때 불러오지 못해도, 고른 루틴은 보고 해제할 수 있어야 한다.
+          if (selected.isNotEmpty) _CategorySections(sections: _sections(categories, selected)),
+          ErrorView(error: error, onRetry: () => ref.invalidate(routineCatalogProvider)),
         ],
-      ),
-      AsyncValue(:final error?, isLoading: false) => ErrorView(
-        error: error,
-        onRetry: () => ref.invalidate(routineCatalogProvider),
       ),
       _ => Padding(
         padding: const EdgeInsets.all(WellowSpacing.s32),
@@ -134,6 +135,17 @@ class _Catalog extends ConsumerWidget {
       ),
     };
   }
+
+  static List<(RoutineCategory, List<CatalogRoutine>)> _sections(
+    Set<RoutineCategory> categories,
+    List<CatalogRoutine> routines,
+  ) => [
+    for (final category in RoutineCategory.values)
+      if (categories.contains(category))
+        if (routines.where((routine) => routine.category == category).toList() case final inCategory
+            when inCategory.isNotEmpty)
+          (category, inCategory),
+  ];
 }
 
 class _CategorySections extends ConsumerWidget {

@@ -23,6 +23,15 @@ void main() {
     return items.map(CatalogRoutine.fromJson).nonNulls.toList();
   }
 
+  Widget app(ProviderContainer container, {VoidCallback? onNext}) => UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: OnboardingRoutineScreen(onBack: () {}, onNext: onNext ?? () {}),
+    ),
+  );
+
   Future<void> pump(
     WidgetTester tester, {
     Set<RoutineCategory> categories = const {RoutineCategory.body, RoutineCategory.mind},
@@ -36,16 +45,7 @@ void main() {
     );
     addTearDown(container.dispose);
     categories.forEach(container.read(onboardingCategoriesProvider.notifier).toggle);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: OnboardingRoutineScreen(onBack: () {}, onNext: onNext ?? () {}),
-        ),
-      ),
-    );
+    await tester.pumpWidget(app(container, onNext: onNext));
     await tester.pump();
   }
 
@@ -168,6 +168,42 @@ void main() {
     expect(find.text('루틴 직접 추가하기'), findsOneWidget);
     await tap(tester, find.text('다시 시도'));
     expect(find.text('산책'), findsOneWidget);
+  });
+
+  testWidgets('다시 불러오지 못해도 이미 고른 추천 루틴을 보고 해제할 수 있다', (tester) async {
+    var fails = false;
+    await pump(
+      tester,
+      load: () async {
+        if (fails) throw const ApiException(ApiException.networkError);
+        return const [
+          CatalogRoutine(code: 'body_walk', category: RoutineCategory.body, name: '산책'),
+          CatalogRoutine(code: 'mind_breath', category: RoutineCategory.mind, name: '호흡'),
+        ];
+      },
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('산책'));
+
+    // 영역 화면으로 돌아갔다가 다시 들어온 것과 같다.
+    fails = true;
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OnboardingRoutineScreen)),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SizedBox()),
+    );
+    await tester.pumpAndSettle();
+    await container.pump();
+    await tester.pumpWidget(app(container));
+    await tester.pumpAndSettle();
+    expect(find.text('다시 시도'), findsOneWidget);
+    expect(find.text('호흡'), findsNothing);
+    expect(tile(tester, '산책').isSelected, isTrue);
+
+    await tap(tester, find.text('산책'));
+    expect(find.text('다음 (0/2)'), findsOneWidget);
+    expect(find.text('다시 시도'), findsOneWidget);
   });
 
   testWidgets('추천할 루틴이 없으면 안내가 나온다', (tester) async {
