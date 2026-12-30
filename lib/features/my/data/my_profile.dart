@@ -33,4 +33,15 @@ class MyProfile {
 
   /// 캘린더 연결 동의가 있는지(`calendarConsentGranted`).
   final bool isCalendarConnected;
+
+  /// 이름을 비울 수 있도록 [callName]은 값을 돌려주는 함수로 받는다.
+  MyProfile copyWith({String? Function()? callName}) => MyProfile(
+    callName: callName == null ? this.callName : callName(),
+    plan: plan,
+    nextBillingDate: nextBillingDate,
+    tone: tone,
+    callMinute: callMinute,
+    souvenirCount: souvenirCount,
+    isCalendarConnected: isCalendarConnected,
+  );
 }

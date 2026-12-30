@@ -64,6 +64,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // 탭바가 생기면 MY 탭으로 옮긴다.
       GoRoute(path: MyScreen.path, builder: (context, state) => const MyScreen()),
+      GoRoute(path: CallNameScreen.path, builder: (context, state) => const CallNameScreen()),
     ],
   );
   ref.onDispose(router.dispose);
