@@ -12,7 +12,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => OnboardingCategoryScreen(
           // 이 주소로 바로 들어오면 돌아갈 화면이 없으므로 첫 화면으로 보낸다.
           onBack: () => context.canPop() ? context.pop() : context.go('/'),
-          // 루틴 고르기(F1-07)를 만들면 그 화면으로 바꾼다.
+          onNext: () => context.push('/onboarding/routine'),
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/routine',
+        builder: (context, state) => OnboardingRoutineScreen(
+          onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          // 루틴 설정(F1-08)을 만들면 그 화면으로 바꾼다.
           onNext: () => context.go('/'),
         ),
       ),
