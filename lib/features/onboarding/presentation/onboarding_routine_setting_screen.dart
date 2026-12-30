@@ -40,6 +40,8 @@ class OnboardingRoutineSettingScreen extends ConsumerWidget {
   final VoidCallback onDone;
 
   Future<void> _save(BuildContext context, WidgetRef ref) async {
+    // 버튼이 꺼지기 전에 두 번 눌리면 저장이 끝나지 않았는데 넘어갈 수 있다.
+    if (ref.read(onboardingRoutineSaveProvider)) return;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     try {

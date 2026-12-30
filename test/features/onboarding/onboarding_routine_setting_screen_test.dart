@@ -226,6 +226,23 @@ void main() {
     expect((backs, dones), (0, 1));
   });
 
+  testWidgets('버튼이 꺼지기 전에 두 번 눌러도 저장이 끝난 뒤 한 번만 넘어간다', (tester) async {
+    final response = Completer<http.Response>();
+    var dones = 0;
+    await pump(tester, catalog: meditation, respond: () => response.future, onDone: () => dones++);
+    await pickMorning(tester);
+    await tester.tap(find.text('다음'));
+    await tester.tap(find.text('다음'));
+    await tester.pump();
+    expect(dones, 0);
+
+    response.complete(
+      http.Response('{"isSuccess":true,"code":"CREATED","message":"","result":null}', 201),
+    );
+    await tester.pumpAndSettle();
+    expect(dones, 1);
+  });
+
   testWidgets('저장에 실패하면 이유를 보여 주고 다시 누를 수 있다', (tester) async {
     var dones = 0;
     await pump(
