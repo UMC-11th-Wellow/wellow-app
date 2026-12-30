@@ -25,50 +25,49 @@ http.Response _response(int status, String code, String message, Object? result)
       status,
     );
 
-/// 이름은 Figma F3-02의 추천 루틴 24개다. 서버가 `catalogCode`와 기본 목표를 아직 정하지 않아 임시 값을
-/// 쓴다. 명상(10분)과 물 마시기(1잔)의 목표만 Figma에 있는 값이다.
+/// API 명세 2.4.1의 추천 루틴 24개. 앱이 아직 읽지 않는 값(전체 이름, 시간대 등)은 넣지 않았다.
 final _routineCatalog = [
   for (final MapEntry(key: category, value: routines) in const {
     'body': [
-      ('산책', 'time', 10, '분'),
-      ('스트레칭', 'time', 10, '분'),
-      ('물 마시기', 'amount', 1, '잔'),
-      ('영양제', 'check', 1, null),
+      ('body_walk', '산책', 'time', 20, '분'),
+      ('body_stretch', '스트레칭', 'time', 10, '분'),
+      ('body_water', '물 마시기', 'count', 4, '컵'),
+      ('body_supplement', '영양제', 'count', 1, '회'),
     ],
     'mind': [
-      ('명상', 'time', 10, '분'),
-      ('호흡', 'time', 5, '분'),
-      ('일기 쓰기', 'amount', 1, '줄'),
-      ('차 한 잔', 'amount', 1, '잔'),
+      ('mind_meditation', '명상', 'time', 10, '분'),
+      ('mind_breath', '호흡', 'time', 5, '분'),
+      ('mind_journal', '일기 쓰기', 'start', 3, '줄'),
+      ('mind_tea', '차 한 잔', 'time', 10, '분'),
     ],
     'sleep': [
-      ('조명 낮추기', 'check', 1, null),
-      ('폰 내려놓기', 'check', 1, null),
-      ('따뜻한 샤워', 'check', 1, null),
-      ('잠자리 준비', 'check', 1, null),
+      ('sleep_dim_lights', '조명 낮추기', 'count', 1, '회'),
+      ('sleep_no_phone', '휴대폰 내려놓기', 'time', 30, '분'),
+      ('sleep_warm_wash', '따뜻하게 씻기', 'count', 1, '회'),
+      ('sleep_prepare_bed', '잠자리 준비', 'count', 1, '회'),
     ],
     'relationship': [
-      ('가족 연락', 'count', 1, '회'),
-      ('친구 안부', 'count', 1, '회'),
-      ('감사 전하기', 'count', 1, '회'),
-      ('칭찬 한마디', 'count', 1, '회'),
+      ('rel_family', '가족 연락', 'count', 1, '회'),
+      ('rel_friend', '친구 안부', 'count', 1, '회'),
+      ('rel_thanks', '고마움 전하기', 'count', 1, '회'),
+      ('rel_compliment', '칭찬 한마디', 'count', 1, '회'),
     ],
     'hobby': [
-      ('책 읽기', 'time', 10, '분'),
-      ('음악 듣기', 'time', 10, '분'),
-      ('영화 보기', 'amount', 1, '편'),
-      ('그림 그리기', 'time', 10, '분'),
+      ('hobby_reading', '책 읽기', 'time', 20, '분'),
+      ('hobby_music', '음악 듣기', 'time', 15, '분'),
+      ('hobby_movie', '영화 보기', 'time', 30, '분'),
+      ('hobby_drawing', '그림 그리기', 'time', 15, '분'),
     ],
     'space': [
-      ('환기', 'count', 1, '회'),
-      ('책상 정리', 'check', 1, null),
-      ('침구 정리', 'check', 1, null),
-      ('식물 돌보기', 'check', 1, null),
+      ('space_ventilate', '환기', 'time', 10, '분'),
+      ('space_desk', '책상 정리', 'time', 5, '분'),
+      ('space_bedding', '침구 정리', 'count', 1, '회'),
+      ('space_plant', '식물 돌보기', 'count', 1, '회'),
     ],
   }.entries)
-    for (final (index, (name, unit, target, unitLabel)) in routines.indexed)
+    for (final (code, name, unit, target, unitLabel) in routines)
       {
-        'catalogCode': 'mock-$category-$index',
+        'catalogCode': code,
         'category': category,
         'shortName': name,
         'unit': unit,

@@ -12,7 +12,7 @@ import 'package:wellow_app/core/widgets/wellow_setting_row.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 
 const meditation = CatalogRoutine(
-  code: 'meditation',
+  code: 'mind_meditation',
   category: RoutineCategory.mind,
   name: '명상',
   goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),

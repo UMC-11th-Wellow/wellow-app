@@ -132,7 +132,10 @@ class _Title extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final name = routine.name;
-    final icon = routine is OnboardingCatalogRoutine ? OnboardingRoutineTile.icons[name] : null;
+    final icon = switch (routine) {
+      OnboardingCatalogRoutine(:final routine) => OnboardingRoutineTile.icons[routine.code],
+      OnboardingCustomRoutine() => null,
+    };
     return Row(
       spacing: WellowSpacing.s12,
       children: [
