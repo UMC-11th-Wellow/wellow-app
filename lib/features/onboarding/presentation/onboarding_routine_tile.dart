@@ -15,48 +15,51 @@ const _selectedShape = RoundedRectangleBorder(
 /// F1-07의 추천 루틴 타일. [onTap]이 null이면 더 고를 수 없다(모양은 Figma F1-07b처럼 그대로).
 class OnboardingRoutineTile extends StatelessWidget {
   const OnboardingRoutineTile({
+    required this.code,
     required this.name,
     required this.isSelected,
     required this.onTap,
     super.key,
   });
 
+  /// 서버의 `catalogCode`.
+  final String code;
   final String name;
   final bool isSelected;
   final VoidCallback? onTap;
 
-  /// 서버가 `catalogCode`를 아직 정하지 않아 이름으로 찾는다. 정해지면 코드로 바꾼다.
+  /// 서버의 `catalogCode`(API 명세 2.4.1)마다 쓰는 아이콘 파일 이름. 모르는 코드면 아이콘 없이 보인다.
   @visibleForTesting
   static const icons = {
-    '산책': 'walk',
-    '스트레칭': 'stretching',
-    '물 마시기': 'water',
-    '영양제': 'supplement',
-    '명상': 'meditation',
-    '호흡': 'breathing',
-    '일기 쓰기': 'diary',
-    '차 한 잔': 'tea',
-    '조명 낮추기': 'dim_light',
-    '폰 내려놓기': 'phone_down',
-    '따뜻한 샤워': 'warm_shower',
-    '잠자리 준비': 'bed_ready',
-    '가족 연락': 'family_call',
-    '친구 안부': 'friend_greeting',
-    '감사 전하기': 'gratitude',
-    '칭찬 한마디': 'compliment',
-    '책 읽기': 'reading',
-    '음악 듣기': 'music',
-    '영화 보기': 'movie',
-    '그림 그리기': 'drawing',
-    '환기': 'ventilation',
-    '책상 정리': 'desk_tidy',
-    '침구 정리': 'bedding_tidy',
-    '식물 돌보기': 'plant_care',
+    'body_walk': 'walk',
+    'body_stretch': 'stretching',
+    'body_water': 'water',
+    'body_supplement': 'supplement',
+    'mind_meditation': 'meditation',
+    'mind_breath': 'breathing',
+    'mind_journal': 'diary',
+    'mind_tea': 'tea',
+    'sleep_dim_lights': 'dim_light',
+    'sleep_no_phone': 'phone_down',
+    'sleep_warm_wash': 'warm_shower',
+    'sleep_prepare_bed': 'bed_ready',
+    'rel_family': 'family_call',
+    'rel_friend': 'friend_greeting',
+    'rel_thanks': 'gratitude',
+    'rel_compliment': 'compliment',
+    'hobby_reading': 'reading',
+    'hobby_music': 'music',
+    'hobby_movie': 'movie',
+    'hobby_drawing': 'drawing',
+    'space_ventilate': 'ventilation',
+    'space_desk': 'desk_tidy',
+    'space_bedding': 'bedding_tidy',
+    'space_plant': 'plant_care',
   };
 
   @override
   Widget build(BuildContext context) {
-    final icon = icons[name];
+    final icon = icons[code];
     return Semantics(
       checked: isSelected,
       enabled: onTap != null,

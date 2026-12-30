@@ -23,17 +23,46 @@ http.Response _response(int status, String code, String message, Object? result)
       status,
     );
 
-/// 이름은 Figma F3-02의 추천 루틴 24개다. 서버가 `catalogCode`를 아직 정하지 않아 임시 값을 쓰고,
-/// 앱이 아직 읽지 않는 값(목표량 등)은 넣지 않았다.
+/// API 명세 2.4.1의 추천 루틴 24개. 앱이 아직 읽지 않는 값(목표량 등)은 넣지 않았다.
 final _routineCatalog = [
-  for (final MapEntry(key: category, value: names) in const {
-    'body': ['산책', '스트레칭', '물 마시기', '영양제'],
-    'mind': ['명상', '호흡', '일기 쓰기', '차 한 잔'],
-    'sleep': ['조명 낮추기', '폰 내려놓기', '따뜻한 샤워', '잠자리 준비'],
-    'relationship': ['가족 연락', '친구 안부', '감사 전하기', '칭찬 한마디'],
-    'hobby': ['책 읽기', '음악 듣기', '영화 보기', '그림 그리기'],
-    'space': ['환기', '책상 정리', '침구 정리', '식물 돌보기'],
+  for (final MapEntry(key: category, value: routines) in const {
+    'body': [
+      ('body_walk', '산책'),
+      ('body_stretch', '스트레칭'),
+      ('body_water', '물 마시기'),
+      ('body_supplement', '영양제'),
+    ],
+    'mind': [
+      ('mind_meditation', '명상'),
+      ('mind_breath', '호흡'),
+      ('mind_journal', '일기 쓰기'),
+      ('mind_tea', '차 한 잔'),
+    ],
+    'sleep': [
+      ('sleep_dim_lights', '조명 낮추기'),
+      ('sleep_no_phone', '휴대폰 내려놓기'),
+      ('sleep_warm_wash', '따뜻하게 씻기'),
+      ('sleep_prepare_bed', '잠자리 준비'),
+    ],
+    'relationship': [
+      ('rel_family', '가족 연락'),
+      ('rel_friend', '친구 안부'),
+      ('rel_thanks', '고마움 전하기'),
+      ('rel_compliment', '칭찬 한마디'),
+    ],
+    'hobby': [
+      ('hobby_reading', '책 읽기'),
+      ('hobby_music', '음악 듣기'),
+      ('hobby_movie', '영화 보기'),
+      ('hobby_drawing', '그림 그리기'),
+    ],
+    'space': [
+      ('space_ventilate', '환기'),
+      ('space_desk', '책상 정리'),
+      ('space_bedding', '침구 정리'),
+      ('space_plant', '식물 돌보기'),
+    ],
   }.entries)
-    for (final (index, name) in names.indexed)
-      {'catalogCode': 'mock-$category-$index', 'category': category, 'shortName': name},
+    for (final (code, name) in routines)
+      {'catalogCode': code, 'category': category, 'shortName': name},
 ];

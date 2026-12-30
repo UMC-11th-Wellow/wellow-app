@@ -193,6 +193,7 @@ class _RoutineGrid extends ConsumerWidget {
                     child: routine == null
                         ? const SizedBox.shrink()
                         : OnboardingRoutineTile(
+                            code: routine.code,
                             name: routine.name,
                             isSelected: selectedCodes.contains(routine.code),
                             onTap: isFull && !selectedCodes.contains(routine.code)

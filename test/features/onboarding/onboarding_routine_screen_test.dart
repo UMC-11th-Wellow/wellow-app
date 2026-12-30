@@ -81,7 +81,7 @@ void main() {
 
   testWidgets('추천 루틴 24개의 아이콘이 모두 앱에 들어 있다', (tester) async {
     final catalog = await tester.runAsync(mockCatalog) ?? const [];
-    expect(catalog.map((r) => r.name).toSet(), OnboardingRoutineTile.icons.keys.toSet());
+    expect(catalog.map((r) => r.code).toSet(), OnboardingRoutineTile.icons.keys.toSet());
     for (final icon in OnboardingRoutineTile.icons.values) {
       final data = await rootBundle.load('assets/icons/ic_routine_$icon.svg');
       expect(data.lengthInBytes, greaterThan(0), reason: icon);
