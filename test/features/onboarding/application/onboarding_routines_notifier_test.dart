@@ -2,9 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 
-const walk = CatalogRoutine(code: 'walk', category: RoutineCategory.body, name: '산책');
-const water = CatalogRoutine(code: 'water', category: RoutineCategory.body, name: '물 마시기');
-const tea = CatalogRoutine(code: 'tea', category: RoutineCategory.mind, name: '차 한 잔');
+const walk = CatalogRoutine(
+  code: 'walk',
+  category: RoutineCategory.body,
+  name: '산책',
+  goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+);
+const water = CatalogRoutine(
+  code: 'water',
+  category: RoutineCategory.body,
+  name: '물 마시기',
+  goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+);
+const tea = CatalogRoutine(
+  code: 'tea',
+  category: RoutineCategory.mind,
+  name: '차 한 잔',
+  goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+);
 
 void main() {
   late ProviderContainer container;

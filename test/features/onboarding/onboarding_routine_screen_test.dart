@@ -160,7 +160,14 @@ void main() {
       tester,
       load: () async {
         if (calls++ == 0) throw const ApiException(ApiException.networkError);
-        return const [CatalogRoutine(code: 'walk', category: RoutineCategory.body, name: '산책')];
+        return const [
+          CatalogRoutine(
+            code: 'walk',
+            category: RoutineCategory.body,
+            name: '산책',
+            goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+          ),
+        ];
       },
     );
     await tester.pumpAndSettle();

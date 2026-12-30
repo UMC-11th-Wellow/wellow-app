@@ -12,7 +12,12 @@ void main() {
       overrides: [
         routineCatalogProvider.overrideWith(
           (ref) => const [
-            CatalogRoutine(code: 'meditation', category: RoutineCategory.mind, name: '명상'),
+            CatalogRoutine(
+              code: 'meditation',
+              category: RoutineCategory.mind,
+              name: '명상',
+              goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+            ),
           ],
         ),
       ],

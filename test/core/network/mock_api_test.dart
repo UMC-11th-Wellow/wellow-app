@@ -16,6 +16,10 @@ void main() {
     expect(result, {'items': hasLength(24)});
   });
 
+  test('루틴 만들기를 받아 준다', () async {
+    await expectLater(api.post('/routines', body: {'name': '비타민 챙기기'}), completes);
+  });
+
   test('준비하지 않은 API는 오류로 알린다', () async {
     await expectLater(
       api.post('/routines/catalog'),
