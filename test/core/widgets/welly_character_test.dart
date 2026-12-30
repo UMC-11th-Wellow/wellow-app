@@ -8,19 +8,20 @@ void main() {
 
   test('포즈마다 이미지가 앱에 들어 있다', () async {
     for (final pose in WellyPose.values) {
+      expect(pose.assetPath, endsWith('.webp'), reason: pose.name);
       // pubspec.yaml에 등록하지 않았으면 여기서 실패한다.
       final data = await rootBundle.load(pose.assetPath);
       expect(data.lengthInBytes, greaterThan(0), reason: pose.name);
     }
   });
 
-  testWidgets('너비를 주면 Figma처럼 10:11 크기가 된다', (tester) async {
+  testWidgets('너비를 주면 Figma처럼 정사각 크기가 된다', (tester) async {
     await tester.pumpWidget(const Center(child: WellyCharacter(pose: WellyPose.front, width: 150)));
 
-    expect(tester.getSize(find.byType(WellyCharacter)), const Size(150, 165));
+    expect(tester.getSize(find.byType(WellyCharacter)), const Size(150, 150));
   });
 
-  testWidgets('부모가 너비를 줄여도 10:11 비율을 지킨다', (tester) async {
+  testWidgets('부모가 너비를 줄여도 정사각 비율을 지킨다', (tester) async {
     await tester.pumpWidget(
       Center(
         child: ConstrainedBox(
@@ -30,7 +31,7 @@ void main() {
       ),
     );
 
-    expect(tester.getSize(find.byType(WellyCharacter)), const Size(120, 132));
+    expect(tester.getSize(find.byType(WellyCharacter)), const Size(120, 120));
   });
 
   testWidgets('꾸밈 그림이라 VoiceOver가 읽지 않는다', (tester) async {
