@@ -26,7 +26,6 @@ class OnboardingRoutineTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// 서버가 `catalogCode`를 아직 정하지 않아 이름으로 찾는다. 정해지면 코드로 바꾼다.
-  @visibleForTesting
   static const icons = {
     '산책': 'walk',
     '스트레칭': 'stretching',

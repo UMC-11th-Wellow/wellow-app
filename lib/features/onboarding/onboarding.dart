@@ -7,3 +7,4 @@ export 'package:wellow_app/features/onboarding/data/routine_goal.dart';
 export 'package:wellow_app/features/onboarding/data/routine_schedule.dart';
 export 'package:wellow_app/features/onboarding/presentation/onboarding_category_screen.dart';
 export 'package:wellow_app/features/onboarding/presentation/onboarding_routine_screen.dart';
+export 'package:wellow_app/features/onboarding/presentation/onboarding_routine_setting_screen.dart';
