@@ -14,22 +14,28 @@ const walk = CatalogRoutine(
   name: '산책',
   goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
 );
+const stretching = CatalogRoutine(
+  code: 'stretching',
+  category: RoutineCategory.body,
+  name: '스트레칭',
+  goal: RoutineGoal(unit: RoutineUnit.time, target: 5, unitLabel: '분'),
+);
 
 void main() {
   late ProviderContainer container;
   late List<Object?> bodies;
 
-  /// 이 이름이 든 요청은 실패한다.
-  String? rejectedName;
+  /// 이 이름이나 `catalogCode`가 든 요청은 실패한다.
+  String? rejected;
 
   setUp(() {
     bodies = [];
-    rejectedName = null;
+    rejected = null;
     final client = MockClient((request) async {
       final body = jsonDecode(request.body) as Map<String, Object?>;
       expect((request.method, request.url.path), ('POST', '/v1/routines'));
       bodies.add(body);
-      final ok = rejectedName == null || body['name'] != rejectedName;
+      final ok = rejected == null || (body['name'] ?? body['catalogCode']) != rejected;
       return http.Response.bytes(
         utf8.encode(
           jsonEncode({
@@ -115,14 +121,30 @@ void main() {
     routines()
       ..addCustom('비타민')
       ..addCustom('거절될 이름');
-    rejectedName = '거절될 이름';
+    rejected = '거절될 이름';
     await expectLater(save(), throwsA(isA<ApiException>()));
     expect(container.read(onboardingRoutineSaveProvider), isFalse);
     expect(bodies, hasLength(2));
 
-    rejectedName = null;
+    rejected = null;
     await save();
     expect(bodies.skip(2), [containsPair('name', '거절될 이름')]);
+  });
+
+  test('저장된 추천 루틴을 풀었다가 다시 골라도 또 만들지 않는다', () async {
+    routines()
+      ..toggle(walk)
+      ..toggle(stretching);
+    rejected = 'stretching';
+    await expectLater(save(), throwsA(isA<ApiException>()));
+    expect(bodies, hasLength(2));
+
+    rejected = null;
+    routines()
+      ..toggle(walk)
+      ..toggle(walk);
+    await save();
+    expect(bodies.skip(2), [containsPair('catalogCode', 'stretching')]);
   });
 
   test('저장하는 중에 다시 눌러도 한 번만 보낸다', () async {

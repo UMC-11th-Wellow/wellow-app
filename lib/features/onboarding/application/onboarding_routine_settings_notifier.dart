@@ -71,12 +71,19 @@ final onboardingRoutineSaveProvider = NotifierProvider<OnboardingRoutineSaveNoti
 
 class OnboardingRoutineSaveNotifier extends Notifier<bool> {
   /// 서버가 이미 만든 루틴. 둘 중 하나만 실패해 다시 저장할 때 또 만들지 않는다.
-  final _saved = <OnboardingRoutine>{};
+  /// 추천 루틴은 풀었다가 다시 고르면 새 객체가 되므로 코드로, 이름이 같을 수 있는 직접 입력
+  /// 루틴은 객체로 구분한다.
+  final _saved = <Object>{};
+
+  Object _key(OnboardingRoutine routine) => switch (routine) {
+    OnboardingCatalogRoutine(:final routine) => routine.code,
+    OnboardingCustomRoutine() => routine,
+  };
 
   @override
   bool build() => false;
 
-  /// 모두 저장하면 끝나고, 실패하면 `ApiException`을 던진다.
+  /// 모두 저장하면 끝나고, 실패하면 `ApiException`을 던진다. 이미 저장하는 중이면 바로 끝난다.
   Future<void> save() async {
     if (state) return;
     final api = ref.read(apiClientProvider);
@@ -91,9 +98,9 @@ class OnboardingRoutineSaveNotifier extends Notifier<bool> {
     try {
       for (final routine in routines) {
         final setting = settings[routine];
-        if (setting == null || _saved.contains(routine)) continue;
+        if (setting == null || _saved.contains(_key(routine))) continue;
         await api.post('/routines', body: _body(routine, setting));
-        _saved.add(routine);
+        _saved.add(_key(routine));
       }
     } finally {
       if (ref.mounted) state = false;
