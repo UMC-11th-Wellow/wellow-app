@@ -18,9 +18,15 @@ const meditation = CatalogRoutine(
   goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
 );
 const diary = CatalogRoutine(
-  code: 'diary',
+  code: 'mind_journal',
   category: RoutineCategory.mind,
   name: '일기 쓰기',
+  goal: RoutineGoal(unit: RoutineUnit.start, target: 3, unitLabel: '줄'),
+);
+const checkOnly = CatalogRoutine(
+  code: 'check',
+  category: RoutineCategory.mind,
+  name: '체크하기',
   goal: RoutineGoal(unit: RoutineUnit.check, target: 1),
 );
 
@@ -112,9 +118,18 @@ void main() {
   });
 
   testWidgets('체크만 하는 추천 루틴은 하루 목표를 보이지 않는다', (tester) async {
-    await pump(tester, catalog: diary);
-    expect(find.text('일기 쓰기는 언제, 얼마나 할까요?', findRichText: true), findsOneWidget);
+    await pump(tester, catalog: checkOnly);
+    expect(find.text('체크하기는 언제, 얼마나 할까요?', findRichText: true), findsOneWidget);
     expect(find.text('하루 목표'), findsNothing);
+  });
+
+  testWidgets('일기 쓰기처럼 시작만 하는 루틴은 줄 수를 고를 수 있다', (tester) async {
+    await pump(tester, catalog: diary);
+    expect(valueOf(tester, '하루 목표'), '3줄');
+    await tap(tester, find.text('하루 목표'));
+    await tap(tester, find.text('2'));
+    await tap(tester, find.text('확인'));
+    expect(valueOf(tester, '하루 목표'), '2줄');
   });
 
   testWidgets('추천 루틴은 단위를 바꿀 수 없고 목표만 고른다', (tester) async {

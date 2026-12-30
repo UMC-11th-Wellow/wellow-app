@@ -6,8 +6,8 @@ enum RoutineUnit {
   amount,
   start;
 
-  /// 목표가 하나로 정해져 있어 고를 값이 없는지. 서버는 `check`의 목표를 화면에 보이지 않게 한다.
-  bool get isFixed => this == check || this == start;
+  /// 목표가 하나로 정해져 있어 화면에 보이지 않는지(API 명세 2.4).
+  bool get isFixed => this == check;
 }
 
 /// 하루 목표. 예: 10분, 1잔.
