@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wellow_app/features/call/application/call_session_notifier.dart';
@@ -318,6 +320,159 @@ void main() {
     await tester.pump(tick);
     expect(session().phase, CallPhase.inCall);
   });
+
+  testWidgets('앞 통화의 연결이 늦게 실패해도 끝난 통화와 새 통화를 바꾸지 않는다', (tester) async {
+    final slow = _SlowFailingConnection(
+      script: [
+        now(ready),
+        now(const CallClosed(reason: CallCloseReason.completed, suggestText: false)),
+      ],
+    );
+    final next = FakeCallConnection(script: [now(ready)]);
+    final connections = <FakeCallConnection>[slow, next];
+    container = ProviderContainer(
+      overrides: [callConnectionFactoryProvider.overrideWithValue(() => connections.removeAt(0))],
+    );
+    addTearDown(container.dispose);
+
+    final first = start();
+    await tester.pump(tick);
+    expect(session().phase, CallPhase.closed);
+
+    await start();
+    await tester.pump(tick);
+    expect(session().phase, CallPhase.inCall);
+
+    slow.failJoin();
+    await first;
+    await tester.pump(tick);
+    expect(session().phase, CallPhase.inCall);
+    expect(next.sent, isEmpty);
+    notifier().end(CallEndReason.userHangup);
+    expect(next.sent, hasLength(1), reason: '새 통화의 연결이 그대로 살아 있어야 한다');
+  });
+
+  testWidgets('끊긴 통화가 되면 떠 있던 제안 카드를 거둔다', (tester) async {
+    final proposal = FakeCallConnection.sampleProposal;
+    if (proposal == null) fail('예시 카드를 읽지 못함');
+    container = createContainer(FakeCallConnection(script: [now(ready), now(proposal)]));
+    await start();
+    await tester.pump(tick);
+    expect(session().proposal, isNotNull);
+
+    connection.simulateDrop();
+    await tester.pump(tick);
+    expect(session().phase, CallPhase.dropped);
+    expect(session().proposal, isNull);
+  });
+
+  testWidgets('최종 자막 뒤에 늦게 온 중간 자막으로 덮어쓰지 않는다', (tester) async {
+    container = createContainer(
+      FakeCallConnection(
+        script: [
+          now(ready),
+          now(const UserTranscript(turnId: 1, text: '바빴어', isFinal: false)),
+          now(const UserTranscript(turnId: 1, text: '바빴어. 그래도 읽었어.', isFinal: true)),
+          now(const UserTranscript(turnId: 1, text: '바빴어', isFinal: false)),
+        ],
+      ),
+    );
+    await start();
+    await tester.pump(tick);
+
+    expect(session().lines.single.text, '바빴어. 그래도 읽었어.');
+  });
+
+  testWidgets('웰리 차례가 끝난 뒤 같은 문장이 다시 와도 말하는 중으로 바꾸지 않는다', (tester) async {
+    const sentence = WellySentence(turnId: 0, sentenceId: 0, text: '안녕');
+    container = createContainer(
+      FakeCallConnection(
+        script: [now(ready), now(sentence), now(const WellyTurnEnd(turnId: 0)), now(sentence)],
+      ),
+    );
+    await start();
+    await tester.pump(tick);
+
+    expect(session().isWellySpeaking, isFalse);
+    expect(session().lines.single.text, '안녕');
+  });
+
+  testWidgets('처리가 끝난 카드가 다시 와도 다시 띄우지 않는다', (tester) async {
+    final proposal = FakeCallConnection.sampleProposal;
+    if (proposal == null) fail('예시 카드를 읽지 못함');
+    container = createContainer(
+      FakeCallConnection(
+        script: [
+          now(ready),
+          now(proposal),
+          now(
+            WellyProposalResult(
+              proposalId: proposal.proposalId,
+              status: ProposalStatus.withdrawn,
+              adjustmentId: null,
+            ),
+          ),
+          now(proposal),
+        ],
+      ),
+    );
+    await start();
+    await tester.pump(tick);
+
+    expect(session().proposal, isNull);
+    notifier().respondToProposal(ProposalAction.accept);
+    expect(connection.sent, isEmpty);
+  });
+
+  testWidgets('다시 붙는 중에 통화가 끝나면 다시 붙는 중 표시를 끈다', (tester) async {
+    container = createContainer(
+      FakeCallConnection(
+        replyDelay: const Duration(seconds: 5),
+        script: [
+          now(ready),
+          const FakeCallStep(
+            Duration(seconds: 2),
+            CallClosed(reason: CallCloseReason.completed, suggestText: false),
+          ),
+        ],
+      ),
+    );
+    await start();
+    await tester.pump(tick);
+    connection.simulateReconnect(ready: ready);
+    await tester.pump(tick);
+    expect(session().isReconnecting, isTrue);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(session().phase, CallPhase.closed);
+    expect(session().isReconnecting, isFalse);
+  });
+
+  testWidgets('연결이 생기기 전에 음소거하면 새 연결에도 음소거를 적용한다', (tester) async {
+    container = createContainer(FakeCallConnection(script: [now(ready)]));
+    final starting = start();
+    await notifier().setMuted(isMuted: true);
+    await starting;
+    await tester.pump(tick);
+
+    expect(session().isMuted, isTrue);
+    expect(connection.isMuted, isTrue);
+  });
+}
+
+/// 방에 들어가는 동안 메시지는 흘리지만, 들어가기는 나중에 실패하는 연결.
+class _SlowFailingConnection extends FakeCallConnection {
+  _SlowFailingConnection({super.script});
+
+  final _join = Completer<void>();
+
+  void failJoin() => _join.completeError(Exception('방에 들어가지 못함'));
+
+  @override
+  Future<void> connect({required String url, required String token}) async {
+    await super.connect(url: url, token: token);
+    return _join.future;
+  }
 }
 
 /// 방에 들어가다 실패하는 연결.

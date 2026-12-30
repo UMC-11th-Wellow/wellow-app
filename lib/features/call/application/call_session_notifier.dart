@@ -120,6 +120,12 @@ class CallSessionNotifier extends Notifier<CallSession> {
   final _wellySentences = <int, Map<int, String>>{};
   final _userTexts = <int, String>{};
 
+  /// 최종 자막을 받은 차례. 그 뒤에 늦게 온 중간 자막은 버린다.
+  final _finalUserTurns = <int>{};
+
+  /// 처리가 끝난 카드의 마지막 revision. 같은 카드가 다시 와도 다시 띄우지 않는다.
+  final _handledProposals = <String, int>{};
+
   @override
   CallSession build() {
     ref.onDispose(_release);
@@ -138,10 +144,14 @@ class CallSessionNotifier extends Notifier<CallSession> {
     state = const CallSession(phase: CallPhase.connecting);
     _wellySentences.clear();
     _userTexts.clear();
+    _finalUserTurns.clear();
+    _handledProposals.clear();
     await _release();
 
     final connection = ref.read(callConnectionFactoryProvider)();
     _connection = connection;
+    // 연결이 생기기 전에 누른 음소거도 새 연결에 적용한다.
+    if (state.isMuted) await connection.setMicrophoneMuted(isMuted: true);
     // 방에 들어가기 전에 메시지 받을 준비를 한다(API 명세 3.2절).
     _subscriptions
       ..add(connection.messages.listen(_onMessage))
@@ -150,7 +160,8 @@ class CallSessionNotifier extends Notifier<CallSession> {
       await connection.connect(url: url, token: token);
     } on Exception {
       // 토큰을 받고도 방에 못 들어가면 끊긴 통화처럼 텍스트 회고로 안내한다(API 명세 3.8절).
-      unawaited(_drop());
+      // 그사이 끝났거나 새 통화가 시작됐으면 그 통화는 건드리지 않는다.
+      if (identical(_connection, connection) && _isActive) unawaited(_drop());
     }
   }
 
@@ -167,9 +178,10 @@ class CallSessionNotifier extends Notifier<CallSession> {
     );
   }
 
+  /// 상태를 먼저 바꿔야, 연결이 아직 없을 때 누른 음소거도 [start]가 새 연결에 적용한다.
   Future<void> setMuted({required bool isMuted}) async {
-    await _connection?.setMicrophoneMuted(isMuted: isMuted);
     state = state.copyWith(isMuted: isMuted);
+    await _connection?.setMicrophoneMuted(isMuted: isMuted);
   }
 
   /// 끝내기를 서버에 알린다. 통화는 서버의 `call.closed`를 받아야 끝난다.
@@ -189,11 +201,16 @@ class CallSessionNotifier extends Notifier<CallSession> {
         );
       case UserSpeech(:final isSpeaking):
         state = state.copyWith(isUserSpeaking: isSpeaking);
-      case UserTranscript(:final turnId, :final text):
+      case UserTranscript(:final turnId, :final text, :final isFinal):
+        if (!isFinal && _finalUserTurns.contains(turnId)) return;
+        if (isFinal) _finalUserTurns.add(turnId);
         _userTexts[turnId] = text;
         state = state.copyWith(lines: _buildLines());
       case WellySentence(:final turnId, :final sentenceId, :final text):
-        (_wellySentences[turnId] ??= {})[sentenceId] = text;
+        final sentences = _wellySentences[turnId] ??= {};
+        // 이미 받은 문장이 다시 오면(다시 붙었을 때 등) 말하는 중으로 되돌리지 않는다.
+        if (sentences[sentenceId] == text) return;
+        sentences[sentenceId] = text;
         state = state.copyWith(isWellySpeaking: true, lines: _buildLines());
       case WellyTurnEnd() || WellyStopped():
         state = state.copyWith(isWellySpeaking: false);
@@ -201,6 +218,7 @@ class CallSessionNotifier extends Notifier<CallSession> {
         state = state.copyWith(phase: CallPhase.wrapUp);
       case WellyProposal():
         // 같은 카드는 revision이 올라간 것만 받는다. 다시 붙었을 때 같은 카드가 또 와도 그대로 둔다.
+        if ((_handledProposals[message.proposalId] ?? -1) >= message.revision) return;
         final current = state.proposal;
         if (current == null ||
             current.proposalId != message.proposalId ||
@@ -208,6 +226,9 @@ class CallSessionNotifier extends Notifier<CallSession> {
           state = state.copyWith(proposal: () => message);
         }
       case WellyProposalResult(:final proposalId):
+        if (state.proposal case final shown? when shown.proposalId == proposalId) {
+          _handledProposals[proposalId] = shown.revision;
+        }
         state = state.copyWith(
           lastProposalResult: message,
           proposal: state.proposal?.proposalId == proposalId ? () => null : null,
@@ -216,6 +237,7 @@ class CallSessionNotifier extends Notifier<CallSession> {
         state = state.copyWith(
           phase: CallPhase.closed,
           closed: message,
+          isReconnecting: false,
           isUserSpeaking: false,
           isWellySpeaking: false,
           proposal: () => null,
@@ -259,6 +281,8 @@ class CallSessionNotifier extends Notifier<CallSession> {
       isReconnecting: false,
       isUserSpeaking: false,
       isWellySpeaking: false,
+      // 다시 붙으면 서버가 떠 있던 카드를 다시 보낸다(API 명세 3.2절).
+      proposal: () => null,
     );
     await _release();
   }
