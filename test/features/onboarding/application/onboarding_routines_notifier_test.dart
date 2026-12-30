@@ -67,9 +67,9 @@ void main() {
     notifier
       ..addCustom('요가')
       ..addCustom('요가');
-    final second = container.read(onboardingRoutinesProvider).last as OnboardingCustomRoutine;
-    notifier.removeCustom(second);
-    expect(names(), ['요가']);
+    final [first, second] = container.read(onboardingRoutinesProvider);
+    notifier.removeCustom(second as OnboardingCustomRoutine);
+    expect(container.read(onboardingRoutinesProvider).single, same(first));
   });
 
   test('영역을 바꾸면 빠진 영역의 추천 루틴만 풀린다', () {
