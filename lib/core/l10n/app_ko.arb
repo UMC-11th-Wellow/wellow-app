@@ -5,6 +5,7 @@
   "commonClose": "닫기",
   "commonNext": "다음",
   "commonRetry": "다시 시도",
+  "commonSkip": "건너뛰기",
   "errorNetwork": "연결이 원활하지 않아요. 인터넷을 확인하고 다시 시도해 주세요.",
   "errorUnknown": "문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.",
   "homeSetupDone": "앱 기본 세팅이 끝났어요.",
@@ -34,5 +35,9 @@
   "timePickerPeriod": "오전 오후",
   "timePickerHour": "시",
   "timePickerMinute": "분",
-  "routineBadgeUnconfirmed": "확인 안 됨"
+  "routineBadgeUnconfirmed": "확인 안 됨",
+  "onboardingNameHelper": "MY에서 언제든 바꿀 수 있어요.",
+  "onboardingNameHint": "웰리가 부를 이름",
+  "onboardingNameSubtitle": "안녕하세요, 웰리예요",
+  "onboardingNameTitle": "뭐라고 불러 드릴까요?"
 }
