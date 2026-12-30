@@ -33,6 +33,9 @@ abstract final class WellowColors {
   static const fgNeutral = Color(0xFF1A1C20);
   static const fgOnCriticalSolid = Color(0xFFFFFFFF);
 
+  /// `label-sub`. 머리줄 오른쪽 글자 버튼에 쓴다.
+  static const labelSub = Color(0xFF46474C);
+
   // 시트 머리줄에 쓰인 변수. `label/strong` → [labelStrong].
   static const labelStrong = Color(0xFF000000);
   static const fillStrong = Color(0x2970737C);
