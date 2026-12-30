@@ -72,7 +72,7 @@ class _OnboardingNameFieldState extends State<OnboardingNameField> {
                       ValueListenableBuilder(
                         valueListenable: widget.controller,
                         builder: (context, value, child) =>
-                            value.text.isEmpty ? child! : const SizedBox.shrink(),
+                            value.text.isEmpty && child != null ? child : const SizedBox.shrink(),
                         child: ExcludeSemantics(child: Text(widget.hint, style: subStyle)),
                       ),
                       TextField(

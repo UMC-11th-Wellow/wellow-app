@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 웰리가 부를 이름. 정하지 않았거나 건너뛰면 null이다.
@@ -9,10 +10,11 @@ final onboardingNameProvider = NotifierProvider<OnboardingNameNotifier, String?>
 class OnboardingNameNotifier extends Notifier<String?> {
   static const maxLength = 10;
 
-  /// 앞뒤 공백을 지운 이름. 남는 글자가 없으면 null이다.
+  /// 앞뒤 공백을 지우고 [maxLength]자까지 남긴 이름. 남는 글자가 없으면 null이다.
+  /// iPhone은 글자를 조합하는 동안 입력칸의 글자 수 제한을 넘길 수 있어 여기서도 자른다.
   static String? normalize(String input) {
-    final trimmed = input.trim();
-    return trimmed.isEmpty ? null : trimmed;
+    final name = input.trim().characters.take(maxLength).toString().trimRight();
+    return name.isEmpty ? null : name;
   }
 
   @override

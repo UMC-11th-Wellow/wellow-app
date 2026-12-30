@@ -10,9 +10,10 @@ import 'package:wellow_app/features/onboarding/onboarding.dart';
 import 'package:wellow_app/features/onboarding/presentation/onboarding_name_field.dart';
 
 void main() {
+  // 테스트마다 setUp에서 새로 만들어 앞 테스트의 이름이 남지 않게 한다.
   late ProviderContainer container;
-  late int nextCount;
-  late int backCount;
+  var nextCount = 0;
+  var backCount = 0;
 
   setUp(() {
     container = ProviderContainer();
@@ -113,6 +114,26 @@ void main() {
     expect(find.text('3/10'), findsOneWidget);
   });
 
+  testWidgets('iPhone에서 글자를 조합하는 중에 다음을 눌러도 10자까지만 기억한다', (tester) async {
+    await pump(tester);
+    await tester.showKeyboard(find.byType(TextField));
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '가나다라마바사아자차카',
+        selection: TextSelection.collapsed(offset: 11),
+        composing: TextRange(start: 0, end: 11),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('다음'));
+    expect(container.read(onboardingNameProvider), '가나다라마바사아자차');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  test('10자로 자른 끝에 공백이 남으면 지우고, 이모지는 쪼개지 않는다', () {
+    expect(OnboardingNameNotifier.normalize('가나다라마바사아자 차'), '가나다라마바사아자');
+    expect(OnboardingNameNotifier.normalize('👍🏻' * 11), '👍🏻' * 10);
+  });
+
   testWidgets('키보드의 다음은 이름이 있을 때만 넘어가고, 없으면 키보드를 닫지 않는다', (tester) async {
     await pump(tester);
     await tester.showKeyboard(find.byType(TextField));
@@ -129,11 +150,14 @@ void main() {
   });
 
   testWidgets('입력칸을 누르면 주황 테두리가 생긴다', (tester) async {
-    Color borderColor() {
+    Color? borderColor() {
       final box = tester.widget<Container>(
         find.descendant(of: find.byType(OnboardingNameField), matching: find.byType(Container)),
       );
-      return ((box.decoration! as BoxDecoration).border! as Border).top.color;
+      return switch (box.decoration) {
+        BoxDecoration(border: Border(:final top)) => top.color,
+        _ => null,
+      };
     }
 
     await pump(tester);

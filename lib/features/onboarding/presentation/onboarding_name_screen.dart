@@ -25,7 +25,7 @@ class OnboardingNameScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingNameScreenState extends ConsumerState<OnboardingNameScreen> {
-  // 다음 화면에서 돌아와도 쓴 이름이 남아 있게 한다.
+  // 다음 화면에서 돌아와도 쓴 이름이 남아 있게 한다. ref는 필드를 만들 때 쓸 수 없어 late로 둔다.
   late final _controller = TextEditingController(text: ref.read(onboardingNameProvider));
 
   @override
