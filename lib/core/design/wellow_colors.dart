@@ -22,6 +22,9 @@ abstract final class WellowColors {
   static const onSurfaceContainerHigh = Color(0xFF8E949F);
   static const onSurfaceContainerHighest = Color(0xFF676D79);
 
+  /// `Color/Peach`
+  static const peach = Color(0xFFFFF4EA);
+
   /// `point color/red`
   static const pointRed = Color(0xFFE83A1F);
 

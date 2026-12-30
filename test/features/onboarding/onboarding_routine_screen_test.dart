@@ -160,7 +160,14 @@ void main() {
       tester,
       load: () async {
         if (calls++ == 0) throw const ApiException(ApiException.networkError);
-        return const [CatalogRoutine(code: 'walk', category: RoutineCategory.body, name: '산책')];
+        return const [
+          CatalogRoutine(
+            code: 'walk',
+            category: RoutineCategory.body,
+            name: '산책',
+            goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+          ),
+        ];
       },
     );
     await tester.pumpAndSettle();
@@ -177,8 +184,18 @@ void main() {
       load: () async {
         if (fails) throw const ApiException(ApiException.networkError);
         return const [
-          CatalogRoutine(code: 'body_walk', category: RoutineCategory.body, name: '산책'),
-          CatalogRoutine(code: 'mind_breath', category: RoutineCategory.mind, name: '호흡'),
+          CatalogRoutine(
+            code: 'body_walk',
+            category: RoutineCategory.body,
+            name: '산책',
+            goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+          ),
+          CatalogRoutine(
+            code: 'mind_breath',
+            category: RoutineCategory.mind,
+            name: '호흡',
+            goal: RoutineGoal(unit: RoutineUnit.time, target: 10, unitLabel: '분'),
+          ),
         ];
       },
     );

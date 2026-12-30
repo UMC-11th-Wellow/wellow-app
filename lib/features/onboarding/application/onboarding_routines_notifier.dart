@@ -6,18 +6,24 @@ import 'package:wellow_app/features/onboarding/data/routine_catalog.dart';
 /// 온보딩에서 시작하기로 고른 루틴.
 sealed class OnboardingRoutine {
   const OnboardingRoutine();
+
+  String get name;
 }
 
 class OnboardingCatalogRoutine extends OnboardingRoutine {
   const OnboardingCatalogRoutine(this.routine);
 
   final CatalogRoutine routine;
+
+  @override
+  String get name => routine.name;
 }
 
 /// 직접 쓴 루틴. 영역은 정하지 않는다(서버에서 미분류).
 class OnboardingCustomRoutine extends OnboardingRoutine {
   const OnboardingCustomRoutine(this.name);
 
+  @override
   final String name;
 }
 
