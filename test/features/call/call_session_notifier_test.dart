@@ -458,6 +458,60 @@ void main() {
     expect(session().isMuted, isTrue);
     expect(connection.isMuted, isTrue);
   });
+
+  testWidgets('통화 중 음소거가 마이크에 적용되지 않으면 화면도 원래대로 되돌린다', (tester) async {
+    final failing = _MuteFailingConnection(script: [now(ready)]);
+    container = createContainer(failing);
+    await start();
+    await tester.pump(tick);
+    expect(session().phase, CallPhase.inCall);
+
+    failing.failMute = true;
+    await notifier().setMuted(isMuted: true);
+
+    // 마이크는 켜져 있으니 화면도 음소거로 보이면 안 된다.
+    expect(session().isMuted, isFalse);
+    expect(failing.isMuted, isFalse);
+  });
+
+  testWidgets('연결 전 음소거를 새 연결에 적용하지 못하면 연결 중에 멈추지 않고 끊긴 통화로 안내한다', (tester) async {
+    final failing = _MuteFailingConnection(script: [now(ready)])..failMute = true;
+    container = createContainer(failing);
+    final starting = start();
+    await notifier().setMuted(isMuted: true);
+    await starting;
+    await tester.pump(tick);
+
+    // 음소거를 못 한 채로 방에 들어가면 사용자 몰래 마이크가 켜진다.
+    expect(session().phase, CallPhase.dropped);
+    expect(failing.isConnected, isFalse);
+  });
+}
+
+/// 마이크 음소거를 바꾸다 실패하는 연결.
+class _MuteFailingConnection extends FakeCallConnection {
+  _MuteFailingConnection({super.script});
+
+  bool failMute = false;
+  bool isConnected = false;
+
+  @override
+  Future<void> connect({required String url, required String token}) async {
+    isConnected = true;
+    await super.connect(url: url, token: token);
+  }
+
+  @override
+  Future<void> disconnect() async {
+    isConnected = false;
+    await super.disconnect();
+  }
+
+  @override
+  Future<void> setMicrophoneMuted({required bool isMuted}) async {
+    if (failMute) throw Exception('마이크 설정 실패');
+    await super.setMicrophoneMuted(isMuted: isMuted);
+  }
 }
 
 /// 방에 들어가는 동안 메시지는 흘리지만, 들어가기는 나중에 실패하는 연결.

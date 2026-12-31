@@ -150,13 +150,14 @@ class CallSessionNotifier extends Notifier<CallSession> {
 
     final connection = ref.read(callConnectionFactoryProvider)();
     _connection = connection;
-    // 연결이 생기기 전에 누른 음소거도 새 연결에 적용한다.
-    if (state.isMuted) await connection.setMicrophoneMuted(isMuted: true);
     // 방에 들어가기 전에 메시지 받을 준비를 한다(API 명세 3.2절).
     _subscriptions
       ..add(connection.messages.listen(_onMessage))
       ..add(connection.linkStates.listen(_onLinkState));
     try {
+      // 연결이 생기기 전에 누른 음소거도 새 연결에 적용한다.
+      // 적용하지 못하면 마이크가 켜진 채 들어가게 되니 방에 들어가지 않는다.
+      if (state.isMuted) await connection.setMicrophoneMuted(isMuted: true);
       await connection.connect(url: url, token: token);
     } on Exception {
       // 토큰을 받고도 방에 못 들어가면 끊긴 통화처럼 텍스트 회고로 안내한다(API 명세 3.8절).
@@ -180,8 +181,18 @@ class CallSessionNotifier extends Notifier<CallSession> {
 
   /// 상태를 먼저 바꿔야, 연결이 아직 없을 때 누른 음소거도 [start]가 새 연결에 적용한다.
   Future<void> setMuted({required bool isMuted}) async {
+    final connection = _connection;
+    final wasMuted = state.isMuted;
     state = state.copyWith(isMuted: isMuted);
-    await _connection?.setMicrophoneMuted(isMuted: isMuted);
+    if (connection == null) return;
+    try {
+      await connection.setMicrophoneMuted(isMuted: isMuted);
+    } on Exception {
+      // 마이크가 바뀌지 않았으니 화면도 되돌린다. 그사이 다시 눌렀거나 연결이 바뀌었으면 건드리지 않는다.
+      if (identical(_connection, connection) && state.isMuted == isMuted) {
+        state = state.copyWith(isMuted: wasMuted);
+      }
+    }
   }
 
   /// 끝내기를 서버에 알린다. 통화는 서버의 `call.closed`를 받아야 끝난다.
