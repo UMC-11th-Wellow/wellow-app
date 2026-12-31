@@ -69,7 +69,7 @@ void main() {
     await pump(tester);
     expect(
       tester.getSemantics(find.byType(WellowListRow)),
-      isNot(matchesSemantics(isButton: true)),
+      isSemantics(isButton: false, hasTapAction: false),
     );
     handle.dispose();
   });

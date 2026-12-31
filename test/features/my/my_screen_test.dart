@@ -15,6 +15,19 @@ class _LoadingRepository implements MyRepository {
   Future<MyProfile> fetchProfile() => _never.future;
 }
 
+/// 처음에는 실패하고, 다시 시도하면 [retry]가 끝날 때까지 기다린다.
+class _SlowRetryRepository implements MyRepository {
+  final retry = Completer<MyProfile>();
+  var calls = 0;
+
+  @override
+  Future<MyProfile> fetchProfile() async {
+    calls++;
+    if (calls == 1) throw const ApiException(ApiException.networkError);
+    return retry.future;
+  }
+}
+
 class _FailingRepository implements MyRepository {
   var calls = 0;
 
@@ -71,6 +84,23 @@ void main() {
     await tester.pumpWidget(myTestApp(_LoadingRepository()));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('다시 시도를 누르면 결과가 올 때까지 오류 대신 로딩 표시가 나온다', (tester) async {
+    final repository = _SlowRetryRepository();
+    await tester.pumpWidget(myTestApp(repository));
+    await tester.pump();
+    expect(find.text('다시 시도'), findsOneWidget);
+
+    await tester.tap(find.text('다시 시도'));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('다시 시도'), findsNothing);
+
+    repository.retry.complete(FakeMyRepository.sample);
+    await tester.pumpAndSettle();
+    expect(find.text('플러스 구독 중'), findsOneWidget);
   });
 
   testWidgets('불러오지 못하면 오류 화면이 나오고 다시 시도하면 내 정보가 나온다', (tester) async {

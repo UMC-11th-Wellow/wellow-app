@@ -26,7 +26,8 @@ class MyScreen extends ConsumerWidget {
       body: SafeArea(
         child: switch (profile) {
           AsyncData(:final value) => _MyContent(profile: value),
-          AsyncError(:final error) => ErrorView(
+          // 다시 시도하는 동안에는 오류 대신 로딩 표시를 보여 준다.
+          AsyncError(:final error, isLoading: false) => ErrorView(
             error: error,
             onRetry: () => ref.invalidate(myProfileProvider),
           ),
