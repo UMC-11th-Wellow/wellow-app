@@ -11,6 +11,8 @@ flutter pub get      # 패키지를 받고 문구 코드를 만듭니다. 처음
 flutter run --dart-define-from-file=env/dev.json
 ```
 
+서버에 아직 없는 API가 필요한 화면은 `env/dev.json` 대신 `env/mock.json`으로 실행하면 가짜 응답(`lib/core/network/mock_api.dart`)으로 볼 수 있습니다.
+
 서버 주소처럼 환경마다 다른 값은 `env/dev.json`에 있습니다. VS Code에서는 F5를 누르면 자동으로 들어갑니다.
 
 | 컴퓨터 | 실행할 수 있는 곳 |

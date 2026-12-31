@@ -3,6 +3,9 @@
 abstract final class AppConfig {
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+  /// 서버 대신 앱 안의 가짜 응답을 쓴다. 서버 API가 나오기 전에 화면을 볼 때만 켠다(`env/mock.json`).
+  static const useMockApi = bool.fromEnvironment('USE_MOCK_API');
+
   /// 빠뜨리고 실행하면 서버 호출이 조용히 실패하므로 시작할 때 알린다.
   static void check() {
     if (apiBaseUrl.isEmpty) {

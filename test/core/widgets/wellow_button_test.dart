@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
@@ -56,4 +58,22 @@ void main() {
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     });
   }
+
+  testWidgets('Muted 버튼은 못 누를 때도 Figma F1-08처럼 회색 바탕에 흰 글자다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(
+      tester,
+      const WellowButton(label: '다음', onPressed: null, variant: WellowButtonVariant.muted),
+    );
+    final material = tester.widget<Material>(
+      find.descendant(of: find.byType(WellowButton), matching: find.byType(Material)),
+    );
+    expect(material.color, WellowColors.onSurfaceLowest);
+    expect(tester.widget<Text>(find.text('다음')).style?.color, WellowColors.onPrimary);
+    expect(
+      tester.getSemantics(find.byType(WellowButton)).flagsCollection.isEnabled,
+      Tristate.isFalse,
+    );
+    handle.dispose();
+  });
 }
