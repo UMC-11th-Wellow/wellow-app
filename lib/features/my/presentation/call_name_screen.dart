@@ -34,6 +34,12 @@ class _CallNameScreenState extends ConsumerState<CallNameScreen> {
   void initState() {
     super.initState();
     _controller.text = ref.read(myProfileProvider).value?.callName ?? '';
+    // 주소로 바로 들어오면 아직 이름을 불러오기 전이다. 불러오면 그때 입력칸을 채운다.
+    ref.listenManual(myProfileProvider, (previous, next) {
+      if (previous?.hasValue != true && next.hasValue) {
+        _controller.text = next.value?.callName ?? '';
+      }
+    });
   }
 
   @override
@@ -46,7 +52,13 @@ class _CallNameScreenState extends ConsumerState<CallNameScreen> {
     setState(() => _isSaving = true);
     try {
       // 앞뒤 공백은 이름이 아니다. 비었거나 공백만 있으면 이름 없음(null)으로 저장한다(정책서 POL-10).
-      final name = _controller.text.trim();
+      // iPhone은 한글을 조합하는 동안 10자를 넘겨 받아 두므로, 저장할 때 한 번 더 자른다.
+      final name = _controller.text
+          .trim()
+          .characters
+          .take(CallNameScreen.maxLength)
+          .toString()
+          .trim();
       await ref.read(myProfileProvider.notifier).updateCallName(name.isEmpty ? null : name);
       if (mounted) context.pop();
     } on Exception catch (error) {
@@ -64,39 +76,52 @@ class _CallNameScreenState extends ConsumerState<CallNameScreen> {
     final secondaryStyle = WellowTextStyles.b7.copyWith(
       color: WellowColors.onSurfaceContainerHighest,
     );
-    return Scaffold(
-      appBar: WellowHeader(onBack: () => context.pop()),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          WellowSpacing.s20,
-          WellowSpacing.s16,
-          WellowSpacing.s20,
-          WellowSpacing.s16,
+    // 이름을 불러오기 전에 저장하면 원래 이름이 지워진다.
+    final isLoaded = ref.watch(myProfileProvider).hasValue;
+    // 저장하는 동안 뒤로 가면, 저장이 끝난 뒤 한 번 더 닫혀 마이 화면까지 닫힌다.
+    return PopScope(
+      canPop: !_isSaving,
+      child: Scaffold(
+        appBar: WellowHeader(
+          onBack: () {
+            if (!_isSaving) context.pop();
+          },
         ),
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.callNameTitle,
-              style: WellowTextStyles.t3.copyWith(color: WellowColors.onSurface),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            WellowSpacing.s20,
+            WellowSpacing.s16,
+            WellowSpacing.s20,
+            WellowSpacing.s16,
+          ),
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.callNameTitle,
+                style: WellowTextStyles.t3.copyWith(color: WellowColors.onSurface),
+              ),
             ),
+            const SizedBox(height: WellowSpacing.s8),
+            Text(l10n.callNameDescription, style: secondaryStyle),
+            const SizedBox(height: WellowSpacing.s24),
+            const Center(child: WellyCharacter(pose: WellyPose.greet, width: 136)),
+            const SizedBox(height: WellowSpacing.s20),
+            WellowTextField(
+              controller: _controller,
+              maxLength: CallNameScreen.maxLength,
+              semanticLabel: l10n.myCallName,
+            ),
+            const SizedBox(height: WellowSpacing.s16),
+            Text(l10n.callNameHelp, style: secondaryStyle),
+          ],
+        ),
+        bottomNavigationBar: WellowBottomAction(
+          child: WellowButton(
+            label: l10n.commonSave,
+            onPressed: _isSaving || !isLoaded ? null : _save,
           ),
-          const SizedBox(height: WellowSpacing.s8),
-          Text(l10n.callNameDescription, style: secondaryStyle),
-          const SizedBox(height: WellowSpacing.s24),
-          const Center(child: WellyCharacter(pose: WellyPose.greet, width: 136)),
-          const SizedBox(height: WellowSpacing.s20),
-          WellowTextField(
-            controller: _controller,
-            maxLength: CallNameScreen.maxLength,
-            semanticLabel: l10n.myCallName,
-          ),
-          const SizedBox(height: WellowSpacing.s16),
-          Text(l10n.callNameHelp, style: secondaryStyle),
-        ],
-      ),
-      bottomNavigationBar: WellowBottomAction(
-        child: WellowButton(label: l10n.commonSave, onPressed: _isSaving ? null : _save),
+        ),
       ),
     );
   }

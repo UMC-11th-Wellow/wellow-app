@@ -30,6 +30,9 @@ class _SlowRetryRepository implements MyRepository {
     if (calls == 1) throw const ApiException(ApiException.networkError);
     return retry.future;
   }
+
+  @override
+  Future<void> updateCallName(String? callName) async {}
 }
 
 class _FailingRepository implements MyRepository {
