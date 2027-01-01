@@ -20,6 +20,20 @@ void main() {
     await expectLater(api.post('/routines', body: {'name': '비타민 챙기기'}), completes);
   });
 
+  test('오늘 고른 결과를 기억한다', () async {
+    final api = ApiClient(createMockApi(), baseUrl: 'https://mock.invalid/v1');
+    await api.put('/checkins/2026-11-26/routines/mock-meditation', body: {'status': 'done'});
+    final result = await api.get('/routines');
+    expect(result, containsPair('serviceDate', matches(r'^\d{4}-\d{2}-\d{2}$')));
+    expect(
+      result,
+      containsPair(
+        'items',
+        contains(allOf(containsPair('name', '명상'), containsPair('todayStatus', 'done'))),
+      ),
+    );
+  });
+
   test('준비하지 않은 API는 오류로 알린다', () async {
     await expectLater(
       api.post('/routines/catalog'),
