@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wellow_app/features/home/home.dart';
+import 'package:wellow_app/features/legal/legal.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -17,6 +18,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         // 스플래시에서 전환 효과 없이 넘어온다(Figma F1-01).
         pageBuilder: (context, state) =>
             NoTransitionPage(key: state.pageKey, child: const HomeScreen()),
+      ),
+      GoRoute(
+        path: '/legal/:type',
+        builder: (context, state) => LegalDocumentScreen(
+          type: state.pathParameters['type'] ?? '',
+          onBack: () => context.canPop() ? context.pop() : context.go('/'),
+        ),
+      ),
+      GoRoute(
+        // 소셜 로그인(F1-02)을 만들면 가입한 뒤 이 화면으로 온다.
+        path: '/onboarding/consent',
+        builder: (context, state) => OnboardingConsentScreen(
+          onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          onOpenDocument: (type) => context.push('/legal/$type'),
+          // 동의를 마치면 다시 돌아올 일이 없다.
+          onDone: () => context.go('/onboarding/name'),
+        ),
       ),
       GoRoute(
         path: '/onboarding/name',
