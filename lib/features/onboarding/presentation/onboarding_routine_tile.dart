@@ -4,6 +4,7 @@ import 'package:wellow_app/core/design/wellow_colors.dart';
 import 'package:wellow_app/core/design/wellow_spacing.dart';
 import 'package:wellow_app/core/design/wellow_text_styles.dart';
 import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
+import 'package:wellow_app/core/widgets/wellow_routine_icons.dart';
 
 const double _minHeight = 56;
 const _radius = BorderRadius.all(Radius.circular(10));
@@ -28,37 +29,9 @@ class OnboardingRoutineTile extends StatelessWidget {
   final bool isSelected;
   final VoidCallback? onTap;
 
-  /// 서버의 `catalogCode`(API 명세 2.4.1)마다 쓰는 아이콘 파일 이름. 모르는 코드면 아이콘 없이 보인다.
-  static const icons = {
-    'body_walk': 'walk',
-    'body_stretch': 'stretching',
-    'body_water': 'water',
-    'body_supplement': 'supplement',
-    'mind_meditation': 'meditation',
-    'mind_breath': 'breathing',
-    'mind_journal': 'diary',
-    'mind_tea': 'tea',
-    'sleep_dim_lights': 'dim_light',
-    'sleep_no_phone': 'phone_down',
-    'sleep_warm_wash': 'warm_shower',
-    'sleep_prepare_bed': 'bed_ready',
-    'rel_family': 'family_call',
-    'rel_friend': 'friend_greeting',
-    'rel_thanks': 'gratitude',
-    'rel_compliment': 'compliment',
-    'hobby_reading': 'reading',
-    'hobby_music': 'music',
-    'hobby_movie': 'movie',
-    'hobby_drawing': 'drawing',
-    'space_ventilate': 'ventilation',
-    'space_desk': 'desk_tidy',
-    'space_bedding': 'bedding_tidy',
-    'space_plant': 'plant_care',
-  };
-
   @override
   Widget build(BuildContext context) {
-    final icon = icons[code];
+    final icon = WellowRoutineIcons.asset(code);
     return Semantics(
       checked: isSelected,
       enabled: onTap != null,
@@ -75,8 +48,7 @@ class OnboardingRoutineTile extends StatelessWidget {
               child: Row(
                 spacing: WellowSpacing.s8,
                 children: [
-                  if (icon != null)
-                    SvgPicture.asset('assets/icons/ic_routine_$icon.svg', width: 24, height: 24),
+                  if (icon != null) SvgPicture.asset(icon, width: 24, height: 24),
                   Expanded(
                     child: Text(
                       name,

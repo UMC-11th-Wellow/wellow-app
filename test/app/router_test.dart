@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/app/router.dart';
 import 'package:wellow_app/app/wellow_app.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
+import 'package:wellow_app/features/routine/routine.dart';
 
 void main() {
   Future<GoRouter> pumpApp(WidgetTester tester) async {
@@ -119,5 +121,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('비타민 챙기기'), findsOneWidget);
     expect(find.text('저녁'), findsOneWidget);
+  });
+
+  testWidgets('루틴 주소로 들어가면 오늘의 루틴이 나온다', (tester) async {
+    final router = await pumpApp(tester);
+    router.go('/routines');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(RoutineTodayScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }
