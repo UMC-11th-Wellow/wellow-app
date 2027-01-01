@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wellow_app/features/home/home.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
+import 'package:wellow_app/features/routine/routine.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -49,6 +50,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             onDone: () => context.go('/'),
           );
         },
+      ),
+      GoRoute(
+        // 하단 탭 바를 만들면 루틴 탭으로 옮긴다.
+        path: '/routines',
+        // 루틴 만들기(F3-02)를 만들면 onAdd에서 그 화면을 연다. 그 전에는 추가 버튼을 꺼 둔다.
+        builder: (context, state) => const RoutineTodayScreen(onAdd: null),
       ),
     ],
   );
