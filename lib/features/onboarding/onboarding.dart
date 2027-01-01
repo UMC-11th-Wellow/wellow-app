@@ -10,3 +10,4 @@ export 'package:wellow_app/features/onboarding/presentation/onboarding_category_
 export 'package:wellow_app/features/onboarding/presentation/onboarding_name_screen.dart';
 export 'package:wellow_app/features/onboarding/presentation/onboarding_routine_screen.dart';
 export 'package:wellow_app/features/onboarding/presentation/onboarding_routine_setting_screen.dart';
+export 'package:wellow_app/features/onboarding/presentation/onboarding_splash_screen.dart';

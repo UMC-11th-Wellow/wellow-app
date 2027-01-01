@@ -29,6 +29,17 @@ void main() {
     return container.read(routerProvider);
   }
 
+  testWidgets('앱을 켜면 스플래시가 나오고, 첫 화면으로 넘어간 뒤에는 돌아가지 않는다', (tester) async {
+    final router = await pumpApp(tester);
+    expect(router.state.uri.path, '/splash');
+    await tester.pump(OnboardingSplashScreen.duration);
+    // 전환 효과가 없어 바로 다음 장면에서 스플래시가 사라진다.
+    await tester.pump();
+    expect(router.state.uri.path, '/');
+    expect(router.canPop(), isFalse);
+    expect(find.byType(OnboardingSplashScreen), findsNothing);
+  });
+
   testWidgets('이름 입력으로 바로 들어와 뒤로 가면 첫 화면으로 간다', (tester) async {
     final router = await pumpApp(tester);
     router.go('/onboarding/name');

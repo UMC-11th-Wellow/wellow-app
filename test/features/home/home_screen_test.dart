@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/app/wellow_app.dart';
+import 'package:wellow_app/features/onboarding/onboarding.dart';
 
 void main() {
   // iPhone SE부터 펼친 iPhone Duo까지, 좁은 화면과 넓은 화면 모두 확인한다.
@@ -14,6 +15,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       await tester.pumpWidget(const ProviderScope(child: WellowApp()));
+      await tester.pump(OnboardingSplashScreen.duration);
       await tester.pumpAndSettle();
 
       expect(find.text('웰로우'), findsOneWidget);
