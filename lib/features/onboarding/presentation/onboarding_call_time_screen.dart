@@ -78,8 +78,10 @@ class OnboardingCallTimeScreen extends ConsumerWidget {
                   earliest: callTimeEarliest,
                   latest: callTimeLatest,
                   // 바퀴가 도는 중에 저장을 시작했으면, 저장한 시각으로 돌아가게 새 값을 받지 않는다.
+                  // 다시 그리기 전에 바퀴가 멈출 수 있어 isSaving 대신 지금 상태를 읽는다.
                   onChanged: (time) {
-                    if (!isSaving) ref.read(onboardingCallTimeProvider.notifier).set(time);
+                    if (ref.read(onboardingFinishProvider)) return;
+                    ref.read(onboardingCallTimeProvider.notifier).set(time);
                   },
                 ),
               ),

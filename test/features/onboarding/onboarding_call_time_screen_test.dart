@@ -135,6 +135,17 @@ void main() {
     expect(doneCount, 1);
   });
 
+  testWidgets('저장을 누른 바로 뒤에 바퀴가 멈춰도 보낸 시각이 바뀌지 않는다', (tester) async {
+    final container = await pump(tester);
+    final picker = tester.widget<WellowTimePicker>(find.byType(WellowTimePicker));
+    await tester.tap(find.text('다음'));
+    // 저장 중 모양으로 다시 그리기 전에 바퀴가 멈춘 경우다.
+    picker.onChanged(const TimeOfDay(hour: 23, minute: 0));
+    expect(container.read(onboardingCallTimeProvider), const TimeOfDay(hour: 22, minute: 0));
+    await tester.pumpAndSettle();
+    expect(jsonDecode(requests.single.body), containsPair('callMinute', 1320));
+  });
+
   testWidgets('저장하지 못하면 이유를 알리고, 고른 시각 그대로 다시 저장할 수 있다', (tester) async {
     var fail = true;
     await pump(
