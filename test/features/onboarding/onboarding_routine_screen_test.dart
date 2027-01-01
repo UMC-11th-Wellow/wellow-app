@@ -10,6 +10,7 @@ import 'package:wellow_app/core/network/api_client.dart';
 import 'package:wellow_app/core/network/api_exception.dart';
 import 'package:wellow_app/core/network/mock_api.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
+import 'package:wellow_app/core/widgets/wellow_routine_icons.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 import 'package:wellow_app/features/onboarding/presentation/onboarding_routine_tile.dart';
 
@@ -81,8 +82,8 @@ void main() {
 
   testWidgets('추천 루틴 24개의 아이콘이 모두 앱에 들어 있다', (tester) async {
     final catalog = await tester.runAsync(mockCatalog) ?? const [];
-    expect(catalog.map((r) => r.code).toSet(), OnboardingRoutineTile.icons.keys.toSet());
-    for (final icon in OnboardingRoutineTile.icons.values) {
+    expect(catalog.map((r) => r.code).toSet(), WellowRoutineIcons.names.keys.toSet());
+    for (final icon in WellowRoutineIcons.names.values) {
       final data = await rootBundle.load('assets/icons/ic_routine_$icon.svg');
       expect(data.lengthInBytes, greaterThan(0), reason: icon);
     }
