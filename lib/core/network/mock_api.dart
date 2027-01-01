@@ -6,36 +6,40 @@ import 'package:http/testing.dart';
 /// 서버 API가 나오기 전에 화면을 만들 때 쓰는 가짜 서버. `env/mock.json`으로 실행할 때만 쓴다.
 /// 서버에 API가 생기면 여기서 지운다.
 http.Client createMockApi() {
-  // 앱을 켠 동안에는 고른 결과를 기억한다.
-  final routines = [
-    for (final routine in _myRoutines) {...routine},
-  ];
-  return MockClient((request) => _handle(request, routines));
+  // 앱을 켠 동안에는 고른 결과를 `날짜/루틴 id`별로 기억한다. 처음 값은 오늘 결과로 친다.
+  final today = _serviceDate();
+  final results = <String, Object?>{
+    for (final routine in _myRoutines) '$today/${routine['id']}': routine['todayStatus'],
+  };
+  return MockClient((request) => _handle(request, results));
 }
 
-Future<http.Response> _handle(http.Request request, List<Map<String, Object?>> routines) async {
+/// 하루는 새벽 4시에 바뀐다.
+String _serviceDate() =>
+    DateTime.now().subtract(const Duration(hours: 4)).toIso8601String().substring(0, 10);
+
+Future<http.Response> _handle(http.Request request, Map<String, Object?> results) async {
   // 불러오는 중 화면도 볼 수 있게 조금 기다린다.
   await Future<void>.delayed(const Duration(milliseconds: 500));
   final path = request.url.path.replaceFirst('/v1', '');
-  if (RegExp(r'^/checkins/[^/]+/routines/([^/]+)$').firstMatch(path) case final match?
+  if (RegExp(r'^/checkins/([^/]+)/routines/([^/]+)$').firstMatch(path) case final match?
       when request.method == 'PUT') {
-    final routine = routines.where((item) => item['id'] == match[1]).firstOrNull;
+    final id = match[2];
     final body = jsonDecode(request.body);
-    if (routine == null || body is! Map) return _response(404, 'NOT_FOUND', '찾을 수 없어요.', null);
-    routine['todayStatus'] = body['status'];
-    return _response(200, 'OK', '요청에 성공했어요.', {
-      'routineId': routine['id'],
-      'status': body['status'],
-    });
+    if (body is! Map || !_myRoutines.any((item) => item['id'] == id)) {
+      return _response(404, 'NOT_FOUND', '찾을 수 없어요.', null);
+    }
+    results['${match[1]}/$id'] = body['status'];
+    return _response(200, 'OK', '요청에 성공했어요.', {'routineId': id, 'status': body['status']});
   }
+  final today = _serviceDate();
   return switch ((request.method, path)) {
     ('GET', '/routines') => _response(200, 'OK', '요청에 성공했어요.', {
-      // 하루는 새벽 4시에 바뀐다.
-      'serviceDate': DateTime.now()
-          .subtract(const Duration(hours: 4))
-          .toIso8601String()
-          .substring(0, 10),
-      'items': routines,
+      'serviceDate': today,
+      'items': [
+        for (final routine in _myRoutines)
+          {...routine, 'todayStatus': results['$today/${routine['id']}']},
+      ],
     }),
     ('GET', '/routines/catalog') => _response(200, 'OK', '요청에 성공했어요.', {'items': _routineCatalog}),
     // 앱이 아직 만든 루틴의 내용을 읽지 않아 비워 둔다.
