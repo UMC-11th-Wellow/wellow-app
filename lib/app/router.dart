@@ -2,12 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wellow_app/app/main_tabs.dart';
 import 'package:wellow_app/features/home/home.dart';
+import 'package:wellow_app/features/my/my.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 import 'package:wellow_app/features/routine/routine.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
+    initialLocation: '/splash',
     routes: [
+      GoRoute(
+        path: '/splash',
+        // 소셜 로그인(F1-02)을 만들면 그 화면으로 바꾼다.
+        builder: (context, state) => OnboardingSplashScreen(onDone: () => context.go('/')),
+      ),
       StatefulShellRoute.indexedStack(
         // 스플래시에서 전환 효과 없이 넘어온다(Figma F1-01).
         pageBuilder: (context, state, shell) => NoTransitionPage(
@@ -27,6 +34,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const RoutineTodayScreen(onAdd: null),
               ),
             ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: MyScreen.path, builder: (context, state) => const MyScreen())],
           ),
         ],
       ),
@@ -73,6 +83,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      GoRoute(path: CallNameScreen.path, builder: (context, state) => const CallNameScreen()),
     ],
   );
   ref.onDispose(router.dispose);

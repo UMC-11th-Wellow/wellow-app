@@ -33,4 +33,12 @@ void main() {
     );
     expect(box.color, WellowColors.surfaceLow);
   });
+
+  testWidgets('묶음 사이 선은 Figma Divider / Section처럼 surfaceLowest 색이다', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: WellowDivider.section())));
+    final box = tester.widget<ColoredBox>(
+      find.descendant(of: find.byType(WellowDivider), matching: find.byType(ColoredBox)),
+    );
+    expect(box.color, WellowColors.surfaceLowest);
+  });
 }

@@ -9,6 +9,7 @@ import 'package:wellow_app/core/network/api_client.dart';
 import 'package:wellow_app/core/network/mock_api.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
 import 'package:wellow_app/features/home/home.dart';
+import 'package:wellow_app/features/my/my.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 import 'package:wellow_app/features/routine/presentation/routine_check_button.dart';
 import 'package:wellow_app/features/routine/routine.dart';
@@ -36,6 +37,17 @@ void main() {
     );
     return container.read(routerProvider);
   }
+
+  testWidgets('앱을 켜면 스플래시가 나오고, 첫 화면으로 넘어간 뒤에는 돌아가지 않는다', (tester) async {
+    final router = await pumpApp(tester);
+    expect(router.state.uri.path, '/splash');
+    await tester.pump(OnboardingSplashScreen.duration);
+    // 전환 효과가 없어 바로 다음 장면에서 스플래시가 사라진다.
+    await tester.pump();
+    expect(router.state.uri.path, '/');
+    expect(router.canPop(), isFalse);
+    expect(find.byType(OnboardingSplashScreen), findsNothing);
+  });
 
   testWidgets('이름 입력으로 바로 들어와 뒤로 가면 첫 화면으로 간다', (tester) async {
     final router = await pumpApp(tester);
@@ -118,6 +130,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('마이 탭을 누르면 마이 화면이 나오고, 이름 바꾸기는 탭 바를 덮는다', (tester) async {
+    final router = await pumpApp(tester);
+    router.go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(WellowTabBar), matching: find.text('MY')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, MyScreen.path);
+    expect(find.byType(MyScreen), findsOneWidget);
+
+    await tester.tap(find.text('부르는 이름'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CallNameScreen), findsOneWidget);
+    expect(find.byType(WellowTabBar), findsNothing);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(MyScreen), findsOneWidget);
+    expect(find.byType(WellowTabBar), findsOneWidget);
+  });
+
   testWidgets('탭을 누르면 화면이 바뀌고, 온보딩에서는 탭 바가 보이지 않는다', (tester) async {
     final router = await pumpApp(tester);
     router.go('/');
@@ -144,11 +176,9 @@ void main() {
     final router = await pumpApp(tester);
     router.go('/');
     await tester.pumpAndSettle();
-    for (final label in ['기록', 'MY']) {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/');
-    }
+    await tester.tap(find.text('기록'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/');
   });
 
   testWidgets('결과 고르기 시트를 열면 탭 바까지 덮여 탭을 누를 수 없다', (tester) async {

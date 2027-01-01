@@ -9,8 +9,8 @@ class MainTabs extends StatelessWidget {
   final StatefulNavigationShell shell;
 
   /// 라우터의 `branches`와 순서가 같아야 한다.
-  /// 기록(F6-01)과 마이(F7-01) 화면을 연결할 때 여기와 라우터에 함께 추가한다.
-  static const tabs = [WellowTab.home, WellowTab.routine];
+  /// 기록(F6-01) 화면을 연결할 때 여기와 라우터에 함께 추가한다.
+  static const tabs = [WellowTab.home, WellowTab.routine, WellowTab.my];
 
   @override
   Widget build(BuildContext context) {

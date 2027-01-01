@@ -128,5 +128,47 @@
   "weekdaySunday": "일",
   "weekdayThursday": "목",
   "weekdayTuesday": "화",
-  "weekdayWednesday": "수"
+  "weekdayWednesday": "수",
+  "myPlusBadge": "플러스 구독 중",
+  "myNextBillingDate": "다음 결제일  {date}",
+  "@myNextBillingDate": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMd"
+      }
+    }
+  },
+  "mySectionWelly": "나와 웰리",
+  "myCallName": "부르는 이름",
+  "myTone": "웰리 말투",
+  "myCallTime": "통화 시간",
+  "myNotifications": "알림 설정",
+  "mySectionRecords": "기록과 연동",
+  "mySouvenirs": "기념품과 꾸미기",
+  "mySouvenirCount": "{count}개",
+  "@mySouvenirCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myCalendar": "캘린더 연결",
+  "myCalendarConnected": "연결됨",
+  "myMemories": "메모리 관리",
+  "mySectionAccount": "계정",
+  "mySubscription": "구독 관리",
+  "myPlanPlus": "플러스",
+  "myConsents": "동의 관리",
+  "myGuide": "이용 안내",
+  "myLogout": "로그아웃",
+  "myDeleteAccount": "탈퇴하기",
+  "toneFriendly": "친근한",
+  "toneGentle": "다정한",
+  "toneStrict": "엄격한",
+  "callNameTitle": "어떻게 불러 드릴까요?",
+  "callNameDescription": "다음 통화부터 웰리가 이렇게 불러요.",
+  "callNameHelp": "이름은 최대 10자까지 입력할 수 있어요.\n비워 두면 이름 없이 대화해요.",
+  "commonSave": "저장"
 }
