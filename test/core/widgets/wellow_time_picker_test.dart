@@ -84,8 +84,48 @@ void main() {
     expect(current.minute, 0);
     await tester.tapAt(column(tester, 1, dy: 48));
     await tester.pumpAndSettle();
-    // 오후 11시 다음은 오후 12시(정오가 아니라 같은 오후 칸의 12). 오전·오후는 따로 고른다.
-    expect(current, const TimeOfDay(hour: 12, minute: 0));
+    // 오후 11시 다음은 자정(오전 12시)이다. 11과 12 사이를 넘으면 오전·오후도 바뀐다.
+    expect(current, const TimeOfDay(hour: 0, minute: 0));
+  });
+
+  testWidgets('시가 11과 12 사이를 넘으면 오전·오후도 함께 바뀐다', (tester) async {
+    final handle = tester.ensureSemantics();
+    // 오전 11시 → 오후 12시(정오)
+    await pump(tester, const TimeOfDay(hour: 11, minute: 30));
+    tester.semantics.increase(find.semantics.byLabel('시'));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 12, minute: 30));
+    expect(tester.getSemantics(find.bySemanticsLabel('오전 오후')).getSemanticsData().value, '오후');
+
+    // 오후 12시(정오) → 오전 11시
+    tester.semantics.decrease(find.semantics.byLabel('시'));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 11, minute: 30));
+
+    // 오전 12시(자정) → 오후 11시
+    await pump(tester, const TimeOfDay(hour: 0, minute: 0));
+    tester.semantics.decrease(find.semantics.byLabel('시'));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 23, minute: 0));
+
+    // 12와 1 사이는 오전·오후가 그대로다.
+    await pump(tester, const TimeOfDay(hour: 12, minute: 0));
+    tester.semantics.increase(find.semantics.byLabel('시'));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 13, minute: 0));
+    handle.dispose();
+  });
+
+  testWidgets('시 바퀴를 한 바퀴(12칸) 돌리면 오전·오후가 바뀐다', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pump(tester, const TimeOfDay(hour: 9, minute: 0));
+    // 끌기로 치지 않는 약 18을 더해 12줄(432)만큼 끈다.
+    await tester.dragFrom(column(tester, 1), const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(current, const TimeOfDay(hour: 21, minute: 0));
   });
 
   testWidgets('오전·오후는 돌지 않는다', (tester) async {
@@ -193,11 +233,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(current, midnight);
       expect(wheel(tester, '시').value, '12');
-      // 12가 오전 시 바퀴의 처음이라 더 내려가지 않고, 올리면 6시다.
-      expect(wheel(tester, '시').hasAction(SemanticsAction.decrease), isFalse);
+      // 올리면 6시다.
       tester.semantics.increase(find.semantics.byLabel('시'));
       await tester.pumpAndSettle();
       expect(current, earliest);
+      handle.dispose();
+    });
+
+    testWidgets('오후 11시에서 시 바퀴를 한 칸 올리면 자정이 된다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCall(tester, const TimeOfDay(hour: 23, minute: 0));
+      await tester.dragFrom(column(tester, 1), const Offset(0, -50));
+      await tester.pumpAndSettle();
+      expect(current, midnight);
+      expect(wheel(tester, '오전 오후').value, '오전');
+      expect(wheel(tester, '시').value, '12');
+
+      // 자정에서 한 칸 내리면 다시 오후 11시다.
+      tester.semantics.decrease(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 23, minute: 0));
+
+      // 오후 11:30 다음 자정은 분이 00뿐이라 12:00이 된다.
+      await pumpCall(tester, const TimeOfDay(hour: 23, minute: 30));
+      tester.semantics.increase(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, midnight);
+
+      // 오전 11시 다음은 오후 12시(정오)다.
+      await pumpCall(tester, const TimeOfDay(hour: 11, minute: 0));
+      tester.semantics.increase(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 12, minute: 0));
+      handle.dispose();
+    });
+
+    testWidgets('오후 1시에서 시 바퀴를 한 칸 내리면 오전·오후는 그대로 오후 12시(정오)다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCall(tester, const TimeOfDay(hour: 13, minute: 30));
+      // 손가락으로 한 줄 내린다.
+      await tester.dragFrom(column(tester, 1), const Offset(0, 50));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 12, minute: 30));
+      expect(wheel(tester, '오전 오후').value, '오후');
+      expect(wheel(tester, '시').value, '12');
+
+      // 다시 한 칸 올리면 오후 1시다.
+      tester.semantics.increase(find.semantics.byLabel('시'));
+      await tester.pumpAndSettle();
+      expect(current, const TimeOfDay(hour: 13, minute: 30));
       handle.dispose();
     });
 
@@ -207,7 +291,8 @@ void main() {
       expect(wheel(tester, '분').value, '00');
       expect(wheel(tester, '분').hasAction(SemanticsAction.increase), isFalse);
       expect(wheel(tester, '분').hasAction(SemanticsAction.decrease), isFalse);
-      expect(find.text('10'), findsNothing);
+      // 시 바퀴는 위로 11, 10이 보이므로 시 바퀴에 없는 분 값으로 확인한다.
+      expect(find.text('20'), findsNothing);
       expect(find.text('50'), findsNothing);
 
       // 오전 6:30에서 12시로 내리면 12:30은 고를 수 없으니 12:00이 된다.
@@ -241,7 +326,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('오후에는 12~11시를 모두 고르고 끝에서 처음으로 돈다', (tester) async {
+    testWidgets('오후에는 12~11시를 모두 고르고, 정오에서 내리면 오전 11시다', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpCall(tester, const TimeOfDay(hour: 23, minute: 50));
       tester.semantics.increase(find.semantics.byLabel('분'));
@@ -251,7 +336,7 @@ void main() {
       await pumpCall(tester, const TimeOfDay(hour: 12, minute: 0));
       tester.semantics.decrease(find.semantics.byLabel('시'));
       await tester.pumpAndSettle();
-      expect(current, const TimeOfDay(hour: 23, minute: 0));
+      expect(current, const TimeOfDay(hour: 11, minute: 0));
       handle.dispose();
     });
 
