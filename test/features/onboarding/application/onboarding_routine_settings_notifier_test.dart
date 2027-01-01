@@ -25,15 +25,35 @@ void main() {
   late ProviderContainer container;
   late List<Object?> bodies;
 
+  /// 만들기가 아닌 요청. 예: `['PATCH', '/v1/routines/id-1', {...}]`.
+  late List<List<Object?>> changes;
+
   /// 이 이름이나 `catalogCode`가 든 요청은 실패한다.
   String? rejected;
 
+  /// 서버에 이미 없는 루틴이라고 답한다.
+  var isGone = false;
+
   setUp(() {
     bodies = [];
+    changes = [];
     rejected = null;
+    isGone = false;
     final client = MockClient((request) async {
-      final body = jsonDecode(request.body) as Map<String, Object?>;
-      expect((request.method, request.url.path), ('POST', '/v1/routines'));
+      final body = request.body.isEmpty
+          ? const <String, Object?>{}
+          : jsonDecode(request.body) as Map<String, Object?>;
+      if (request.method != 'POST') {
+        changes.add([request.method, request.url.path, body]);
+        if (isGone) {
+          return http.Response(
+            '{"isSuccess":false,"code":"NOT_FOUND","message":"","result":null}',
+            404,
+          );
+        }
+        return http.Response('{"isSuccess":true,"code":"OK","message":"","result":null}', 200);
+      }
+      expect(request.url.path, '/v1/routines');
       bodies.add(body);
       final ok = rejected == null || (body['name'] ?? body['catalogCode']) != rejected;
       return http.Response.bytes(
@@ -42,7 +62,7 @@ void main() {
             'isSuccess': ok,
             'code': ok ? 'CREATED' : 'SENSITIVE_CONTENT_REJECTED',
             'message': '다른 이름으로 써 주세요.',
-            'result': null,
+            'result': ok ? {'id': 'id-${bodies.length}'} : null,
           }),
         ),
         ok ? 201 : 422,
@@ -145,6 +165,79 @@ void main() {
       ..toggle(walk);
     await save();
     expect(bodies.skip(2), [containsPair('catalogCode', 'stretching')]);
+  });
+
+  test('저장한 뒤 돌아가 바꾼 값만 수정 요청으로 보낸다', () async {
+    routines().toggle(walk);
+    settings().setTimeSlot(routine('산책'), TimeSlot.morning);
+    await save();
+    await save();
+    expect(bodies, hasLength(1));
+    expect(changes, isEmpty);
+
+    settings().setTimeSlot(routine('산책'), TimeSlot.evening);
+    await save();
+    settings()
+      ..setGoal(
+        routine('산책'),
+        const RoutineGoal(unit: RoutineUnit.time, target: 20, unitLabel: '분'),
+      )
+      ..setDays(routine('산책'), Weekday.weekend);
+    await save();
+    await save();
+    expect(bodies, hasLength(1));
+    expect(changes, [
+      [
+        'PATCH',
+        '/v1/routines/id-1',
+        {'timeSlot': 'evening'},
+      ],
+      [
+        'PATCH',
+        '/v1/routines/id-1',
+        {'target': 20, 'daysOfWeek': 65},
+      ],
+    ]);
+  });
+
+  test('저장한 뒤 돌아가 뺀 루틴은 서버에서도 지운다', () async {
+    routines()
+      ..toggle(walk)
+      ..toggle(stretching);
+    await save();
+    routines()
+      ..toggle(walk)
+      ..addCustom('비타민');
+    await save();
+    await save();
+    expect(changes, [
+      ['DELETE', '/v1/routines/id-1', isEmpty],
+    ]);
+    expect(bodies.skip(2), [containsPair('name', '비타민')]);
+  });
+
+  test('지울 루틴이 서버에 이미 없으면 지운 것으로 보고 이어서 저장한다', () async {
+    routines().toggle(walk);
+    await save();
+    isGone = true;
+    routines()
+      ..toggle(walk)
+      ..toggle(stretching);
+    await save();
+    await save();
+    expect(changes, hasLength(1));
+    expect(bodies.skip(1), [containsPair('catalogCode', 'stretching')]);
+  });
+
+  test('저장한 직접 입력 루틴의 단위를 바꾸면 지우고 다시 만든다', () async {
+    routines().addCustom('비타민');
+    await save();
+    settings().setGoal(routine('비타민'), const RoutineGoal(unit: RoutineUnit.check, target: 1));
+    await save();
+    expect(changes, [
+      ['DELETE', '/v1/routines/id-1', isEmpty],
+    ]);
+    expect(bodies.skip(1), [allOf(containsPair('unit', 'check'), isNot(contains('target')))]);
   });
 
   test('저장하는 중에 다시 눌러도 한 번만 보낸다', () async {
