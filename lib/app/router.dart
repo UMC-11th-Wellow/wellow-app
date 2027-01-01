@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wellow_app/features/home/home.dart';
+import 'package:wellow_app/features/my/my.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -61,6 +62,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      // 탭바가 생기면 MY 탭으로 옮긴다.
+      GoRoute(path: MyScreen.path, builder: (context, state) => const MyScreen()),
     ],
   );
   ref.onDispose(router.dispose);
