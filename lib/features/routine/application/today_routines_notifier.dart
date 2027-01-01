@@ -13,12 +13,21 @@ class TodayRoutinesNotifier extends AsyncNotifier<TodayRoutines> {
   /// 지금 불러오는 중인 요청 수.
   int _fetchCount = 0;
 
+  /// 저장하는 중인 결과. 그 사이 목록을 다시 불러와도 고른 결과와 잠금이 남게 [state] 밖에 둔다.
+  final Map<({String serviceDate, String id}), RoutineResult> _saving = {};
+
   @override
   Future<TodayRoutines> build() async {
     final repository = ref.watch(routineRepositoryProvider);
     _fetchCount++;
     try {
-      return await repository.fetchToday();
+      var routines = await repository.fetchToday();
+      for (final MapEntry(:key, :value) in _saving.entries) {
+        if (key.serviceDate == routines.serviceDate) {
+          routines = routines.withResult(key.id, value, isSaving: true);
+        }
+      }
+      return routines;
     } finally {
       _fetchCount--;
     }
@@ -31,6 +40,8 @@ class TodayRoutinesNotifier extends AsyncNotifier<TodayRoutines> {
     final routine = current?.items.where((item) => item.id == id).firstOrNull;
     if (current == null || routine == null || current.savingIds.contains(id)) return;
 
+    final key = (serviceDate: current.serviceDate, id: id);
+    _saving[key] = result;
     state = AsyncData(current.withResult(id, result, isSaving: true));
     try {
       await ref
@@ -38,21 +49,23 @@ class TodayRoutinesNotifier extends AsyncNotifier<TodayRoutines> {
           .saveResult(serviceDate: current.serviceDate, routineId: id, result: result);
     } on ApiException {
       if (ref.mounted) {
-        _finish(id, routine.result);
+        _finish(key, routine.result);
         // 답만 못 받았거나 날짜가 바뀌었을 수 있어 서버의 값을 다시 확인한다.
         ref.invalidateSelf();
       }
       rethrow;
     }
     if (!ref.mounted) return;
-    _finish(id, result);
+    _finish(key, result);
     // 저장하기 전의 값을 불러오고 있었다면 방금 고른 결과를 덮어쓰지 않게 다시 불러온다.
     if (_fetchCount > 0) ref.invalidateSelf();
   }
 
-  void _finish(String id, RoutineResult? result) {
-    if (state.value case final value?) {
-      state = AsyncData(value.withResult(id, result, isSaving: false));
+  void _finish(({String serviceDate, String id}) key, RoutineResult? result) {
+    _saving.remove(key);
+    // 저장하는 사이 날짜가 바뀌었으면 새 날짜의 목록은 건드리지 않는다.
+    if (state.value case final value? when value.serviceDate == key.serviceDate) {
+      state = AsyncData(value.withResult(key.id, result, isSaving: false));
     }
   }
 }

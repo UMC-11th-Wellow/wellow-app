@@ -56,6 +56,7 @@ class FakeServer {
   List<Map<String, Object?>> items;
   final saved = <(String, Object?)>[];
   int fetchCount = 0;
+  String serviceDate = '2026-11-26';
 
   /// 저장 요청에 줄 답. 없으면 바로 성공한다.
   Future<http.Response> Function()? onSave;
@@ -70,7 +71,7 @@ class FakeServer {
       return await onSave?.call() ?? reply(null);
     }
     fetchCount++;
-    final answer = fetchFailure ?? reply({'serviceDate': '2026-11-26', 'items': items});
+    final answer = fetchFailure ?? reply({'serviceDate': serviceDate, 'items': items});
     await fetchGate?.future;
     return answer;
   }
@@ -106,6 +107,10 @@ void main() {
     await tester.tap(find.widgetWithText(WellowChoice, result));
     await tester.pumpAndSettle();
   }
+
+  void refetch(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(RoutineTodayScreen)))
+          .invalidate(todayRoutinesProvider);
 
   testWidgets('날짜와 현황, 오늘 할 루틴을 보여 주고 완료와 조금 했어요를 함께 센다', (tester) async {
     await pump(
@@ -263,6 +268,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1개 실천'), findsOneWidget);
     expect(server.fetchCount, 3);
+  });
+
+  testWidgets('저장이 끝나기 전에 다시 불러와도 고른 결과가 남고 다시 누를 수 없다', (tester) async {
+    final answer = Completer<http.Response>();
+    final server = FakeServer([routine('독서')])..onSave = () => answer.future;
+    await pump(tester, server);
+    await choose(tester, '독서', '했어요');
+
+    refetch(tester);
+    await tester.pumpAndSettle();
+    expect(server.fetchCount, 2);
+    expect(find.text('1개 실천'), findsOneWidget);
+    expect(tester.widget<RoutineCheckButton>(check('독서')).onTap, isNull);
+
+    answer.complete(reply(null));
+    await tester.pumpAndSettle();
+    expect(find.text('1개 실천'), findsOneWidget);
+    expect(tester.widget<RoutineCheckButton>(check('독서')).onTap, isNotNull);
+  });
+
+  for (final (name, answer) in [
+    ('성공해도', reply(null)),
+    ('실패해도', reply(null, 500, 'INTERNAL_ERROR')),
+  ]) {
+    testWidgets('저장하는 중에 날짜가 바뀌면 저장에 $name 새 날짜의 결과는 그대로다', (tester) async {
+      final save = Completer<http.Response>();
+      final server = FakeServer([routine('독서')])..onSave = () => save.future;
+      await pump(tester, server);
+      await choose(tester, '독서', '했어요');
+
+      server
+        ..serviceDate = '2026-11-27'
+        ..items = [routine('독서', status: 'partial')];
+      refetch(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('11월 27일 금요일'), findsOneWidget);
+      expect(tester.widget<RoutineCheckButton>(check('독서')).onTap, isNotNull);
+
+      // 실패하면 다시 불러오므로, 그 답이 오기 전의 화면을 본다.
+      final gate = server.fetchGate = Completer<void>();
+      save.complete(answer);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('조금 했어요'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('조금 했어요'), findsOneWidget);
+    });
+  }
+
+  testWidgets('시트를 연 사이 결과가 바뀌어도 고른 결과를 저장한다', (tester) async {
+    final server = FakeServer([routine('독서', status: 'planned')]);
+    await pump(tester, server);
+    await tester.tap(check('독서'));
+    await tester.pumpAndSettle();
+
+    server.items = [routine('독서', status: 'done')];
+    refetch(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(WellowChoice, '아직 안 했어요'));
+    await tester.pumpAndSettle();
+    expect(server.saved.single.$2, {'status': 'planned'});
+    expect(find.text('0개 실천'), findsOneWidget);
   });
 
   testWidgets('등록한 루틴이 없으면 첫 루틴을 추가하라고 안내한다', (tester) async {

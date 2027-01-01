@@ -203,7 +203,10 @@ class _Routines extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final notifier = ref.read(todayRoutinesProvider.notifier);
     final result = await showRoutineResultSheet(context, routine);
-    if (result == null || result == routine.result || !context.mounted) return;
+    if (result == null || !context.mounted) return;
+    // 시트를 연 사이 목록이 바뀌었을 수 있어 지금 결과와 비교한다.
+    final items = ref.read(todayRoutinesProvider).value?.items ?? const [];
+    if (items.any((item) => item.id == routine.id && item.result == result)) return;
     messenger.hideCurrentSnackBar();
     try {
       await notifier.check(routine.id, result);
