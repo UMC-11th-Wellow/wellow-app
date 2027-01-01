@@ -56,10 +56,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             index: index,
             onBack: () => context.canPop() ? context.pop() : context.go('/'),
             onNext: () => context.push('/onboarding/routine/setting/${index + 1}'),
-            // 통화 시간(F1-09)을 만들면 그 화면으로 바꾼다.
-            onDone: () => context.go('/'),
+            onDone: () => context.push('/onboarding/call-time'),
           );
         },
+      ),
+      GoRoute(
+        path: '/onboarding/call-time',
+        builder: (context, state) => OnboardingCallTimeScreen(
+          onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          // 첫날 홈(F1-10)을 만들면 그 화면이 나온다.
+          onDone: () => context.go('/'),
+        ),
       ),
     ],
   );

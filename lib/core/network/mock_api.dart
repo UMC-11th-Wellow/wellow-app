@@ -13,6 +13,8 @@ http.Client createMockApi() => MockClient((request) async {
     ('GET', '/routines/catalog') => _response(200, 'OK', '요청에 성공했어요.', {'items': _routineCatalog}),
     // 앱이 아직 만든 루틴의 내용을 읽지 않아 비워 둔다.
     ('POST', '/routines') => _response(201, 'CREATED', '루틴을 만들었어요.', null),
+    // 앱이 아직 돌려받은 내 정보를 읽지 않아 비워 둔다.
+    ('PATCH', '/me') => _response(200, 'OK', '요청에 성공했어요.', null),
     _ => _response(404, 'NOT_FOUND', '가짜 응답이 없는 API예요.', null),
   };
 });

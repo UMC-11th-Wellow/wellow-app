@@ -20,6 +20,10 @@ void main() {
     await expectLater(api.post('/routines', body: {'name': '비타민 챙기기'}), completes);
   });
 
+  test('내 정보 수정을 받아 준다', () async {
+    await expectLater(api.patch('/me', body: {'callMinute': 1320}), completes);
+  });
+
   test('준비하지 않은 API는 오류로 알린다', () async {
     await expectLater(
       api.post('/routines/catalog'),
