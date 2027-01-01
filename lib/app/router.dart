@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wellow_app/app/main_tabs.dart';
 import 'package:wellow_app/features/home/home.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 import 'package:wellow_app/features/routine/routine.dart';
@@ -7,7 +8,28 @@ import 'package:wellow_app/features/routine/routine.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+      StatefulShellRoute.indexedStack(
+        // 스플래시에서 전환 효과 없이 넘어온다(Figma F1-01).
+        pageBuilder: (context, state, shell) => NoTransitionPage(
+          key: state.pageKey,
+          child: MainTabs(shell: shell),
+        ),
+        // MainTabs.tabs와 순서가 같아야 한다.
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/', builder: (context, state) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/routines',
+                // 루틴 만들기(F3-02)를 만들면 onAdd에서 그 화면을 연다. 그 전에는 추가 버튼을 꺼 둔다.
+                builder: (context, state) => const RoutineTodayScreen(onAdd: null),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: '/onboarding/name',
         builder: (context, state) => OnboardingNameScreen(
@@ -50,12 +72,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             onDone: () => context.go('/'),
           );
         },
-      ),
-      GoRoute(
-        // 하단 탭 바를 만들면 루틴 탭으로 옮긴다.
-        path: '/routines',
-        // 루틴 만들기(F3-02)를 만들면 onAdd에서 그 화면을 연다. 그 전에는 추가 버튼을 꺼 둔다.
-        builder: (context, state) => const RoutineTodayScreen(onAdd: null),
       ),
     ],
   );

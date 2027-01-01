@@ -4,12 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/app/router.dart';
 import 'package:wellow_app/app/wellow_app.dart';
+import 'package:wellow_app/app/wellow_tab_bar.dart';
+import 'package:wellow_app/core/network/api_client.dart';
+import 'package:wellow_app/core/network/mock_api.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
+import 'package:wellow_app/features/home/home.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
+import 'package:wellow_app/features/routine/presentation/routine_check_button.dart';
 import 'package:wellow_app/features/routine/routine.dart';
 
 void main() {
-  Future<GoRouter> pumpApp(WidgetTester tester) async {
+  Future<GoRouter> pumpApp(WidgetTester tester, {ApiClient? api}) async {
     final container = ProviderContainer(
       overrides: [
         routineCatalogProvider.overrideWith(
@@ -22,6 +27,7 @@ void main() {
             ),
           ],
         ),
+        if (api != null) apiClientProvider.overrideWithValue(api),
       ],
     );
     addTearDown(container.dispose);
@@ -110,5 +116,53 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(RoutineTodayScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('탭을 누르면 화면이 바뀌고, 온보딩에서는 탭 바가 보이지 않는다', (tester) async {
+    final router = await pumpApp(tester);
+    router.go('/');
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.tap(find.text('루틴'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/routines');
+    expect(find.byType(RoutineTodayScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+
+    await tester.tap(find.text('홈'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/');
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    router.go('/onboarding/name');
+    await tester.pumpAndSettle();
+    expect(find.byType(WellowTabBar), findsNothing);
+  });
+
+  testWidgets('아직 화면이 없는 탭은 눌러도 그대로다', (tester) async {
+    final router = await pumpApp(tester);
+    router.go('/');
+    await tester.pumpAndSettle();
+    for (final label in ['기록', 'MY']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/');
+    }
+  });
+
+  testWidgets('결과 고르기 시트를 열면 탭 바까지 덮여 탭을 누를 수 없다', (tester) async {
+    final router = await pumpApp(
+      tester,
+      api: ApiClient(createMockApi(), baseUrl: 'https://mock.invalid/v1'),
+    );
+    router.go('/routines');
+    // 스플래시를 먼저 치워야 시간이 지나도 홈으로 가지 않는다.
+    await tester.pump();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.tap(find.byType(RoutineCheckButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text('못 했어요'), findsOneWidget);
+    expect(find.text('홈').hitTestable(), findsNothing);
   });
 }
