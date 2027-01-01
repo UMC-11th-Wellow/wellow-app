@@ -10,7 +10,10 @@ import 'package:wellow_app/features/my/my.dart';
 Widget myTestApp(MyRepository repository, {String initialLocation = MyScreen.path}) {
   final router = GoRouter(
     initialLocation: initialLocation,
-    routes: [GoRoute(path: MyScreen.path, builder: (context, state) => const MyScreen())],
+    routes: [
+      GoRoute(path: MyScreen.path, builder: (context, state) => const MyScreen()),
+      GoRoute(path: CallNameScreen.path, builder: (context, state) => const CallNameScreen()),
+    ],
   );
   return ProviderScope(
     // 오류 화면을 확인하려고 자동 재시도를 끈다.

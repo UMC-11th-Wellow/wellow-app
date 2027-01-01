@@ -128,5 +128,9 @@
   "myDeleteAccount": "탈퇴하기",
   "toneFriendly": "친근한",
   "toneGentle": "다정한",
-  "toneStrict": "엄격한"
+  "toneStrict": "엄격한",
+  "callNameTitle": "어떻게 불러 드릴까요?",
+  "callNameDescription": "다음 통화부터 웰리가 이렇게 불러요.",
+  "callNameHelp": "이름은 최대 10자까지 입력할 수 있어요.\n비워 두면 이름 없이 대화해요.",
+  "commonSave": "저장"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
 import 'package:wellow_app/core/design/wellow_spacing.dart';
@@ -12,6 +13,7 @@ import 'package:wellow_app/core/widgets/wellow_pill.dart';
 import 'package:wellow_app/core/widgets/welly_character.dart';
 import 'package:wellow_app/features/my/application/my_profile_notifier.dart';
 import 'package:wellow_app/features/my/data/my_profile.dart';
+import 'package:wellow_app/features/my/presentation/call_name_screen.dart';
 
 /// F7-01 마이. 아래 탭바는 앱 전체 틀이 맡으므로 여기서는 본문만 그린다.
 class MyScreen extends ConsumerWidget {
@@ -57,8 +59,7 @@ class _MyContent extends StatelessWidget {
             WellowListRow(
               title: l10n.myCallName,
               value: profile.callName ?? '',
-              // 부르는 이름 바꾸기(F7-02)를 만들면 연결한다.
-              onTap: null,
+              onTap: () => context.push(CallNameScreen.path),
             ),
             WellowListRow(title: l10n.myTone, value: toneLabel(l10n, profile.tone), onTap: null),
             WellowListRow(

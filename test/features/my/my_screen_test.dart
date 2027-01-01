@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/network/api_exception.dart';
 import 'package:wellow_app/features/my/data/my_profile.dart';
 import 'package:wellow_app/features/my/data/my_repository.dart';
+import 'package:wellow_app/features/my/my.dart';
 
 import 'my_test_app.dart';
 
@@ -13,6 +14,9 @@ class _LoadingRepository implements MyRepository {
 
   @override
   Future<MyProfile> fetchProfile() => _never.future;
+
+  @override
+  Future<void> updateCallName(String? callName) async {}
 }
 
 /// 처음에는 실패하고, 다시 시도하면 [retry]가 끝날 때까지 기다린다.
@@ -26,6 +30,9 @@ class _SlowRetryRepository implements MyRepository {
     if (calls == 1) throw const ApiException(ApiException.networkError);
     return retry.future;
   }
+
+  @override
+  Future<void> updateCallName(String? callName) async {}
 }
 
 class _FailingRepository implements MyRepository {
@@ -37,6 +44,9 @@ class _FailingRepository implements MyRepository {
     if (calls == 1) throw const ApiException(ApiException.networkError);
     return FakeMyRepository.sample;
   }
+
+  @override
+  Future<void> updateCallName(String? callName) async {}
 }
 
 void main() {
@@ -111,6 +121,14 @@ void main() {
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
     expect(find.text('플러스 구독 중'), findsOneWidget);
+  });
+
+  testWidgets('부르는 이름을 누르면 F7-02로 간다', (tester) async {
+    await tester.pumpWidget(myTestApp(FakeMyRepository()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('부르는 이름'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CallNameScreen), findsOneWidget);
   });
 
   for (final size in const [Size(320, 568), Size(840, 700)]) {
