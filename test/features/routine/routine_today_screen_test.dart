@@ -127,7 +127,7 @@ void main() {
     expect(find.text('이번 주만 20분에서 줄였어요'), findsOneWidget);
     expect(find.text('못 했어요'), findsOneWidget);
     expect(find.text('일기 10분'), findsNothing);
-    expect(find.text('오늘 안하는 루틴 1개'), findsOneWidget);
+    expect(find.text('오늘 안 하는 루틴 1개'), findsOneWidget);
   });
 
   testWidgets('아직 고르지 않은 루틴 가운데 첫 번째만 원을 주황으로 강조한다', (tester) async {
@@ -278,7 +278,7 @@ void main() {
   testWidgets('오늘 할 루틴만 없으면 현황 대신 안내를 보여 준다', (tester) async {
     await pump(tester, FakeServer([routine('일기', group: 'off')]));
     expect(find.text('오늘 할 루틴이 없어요'), findsOneWidget);
-    expect(find.text('오늘 안하는 루틴 1개'), findsOneWidget);
+    expect(find.text('오늘 안 하는 루틴 1개'), findsOneWidget);
     expect(find.text('아직 등록한 루틴이 없어요'), findsNothing);
   });
 
