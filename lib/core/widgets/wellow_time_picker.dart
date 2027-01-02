@@ -58,6 +58,10 @@ class WellowTimePicker extends StatelessWidget {
     final minutes = _minutesIn(period, hour);
     // 시 바퀴가 11 다음에 12로 이어질 때만 끝을 넘으면 오전·오후를 바꾼다.
     final flipsAtTwelve = periods.length == 2 && hours.first == 0 && hours.last == 11;
+    // 오전·오후의 시 칸이 다르면(예: 오전 12, 6~11) 끝을 넘은 뒤의 칸이 바뀐 오전·오후의 시와
+    // 맞지 않는다. 이때는 한 번에 많이 돌려도 11과 12 사이를 넘으면 12(또는 11)에서 멈춘다.
+    final stopsAtTwelve =
+        flipsAtTwelve && (hours.length != 12 || _hoursIn(1 - period).length != 12);
 
     void emit({int? period, int? hour, int? minute}) {
       final next = _closest(
@@ -105,6 +109,7 @@ class WellowTimePicker extends StatelessWidget {
                     itemCount: hours.length,
                     // 12칸이 다 있거나 끝을 넘어 오전·오후가 바뀔 때만 끝에서 처음으로 돈다.
                     looping: hours.length == 12 || flipsAtTwelve,
+                    stopAtEnd: stopsAtTwelve,
                     selected: hours.indexOf(hour),
                     labelOf: (i) => '${hours[i] == 0 ? 12 : hours[i]}',
                     // 끝을 홀수 번 넘었으면 11과 12 사이를 지난 것이다.
@@ -194,6 +199,7 @@ class _Wheel extends StatefulWidget {
     required this.selected,
     required this.labelOf,
     required this.onSelected,
+    this.stopAtEnd = false,
   });
 
   final String semanticLabel;
@@ -205,6 +211,9 @@ class _Wheel extends StatefulWidget {
   /// 멈춘 칸과, 지난번 멈춘 자리에서 끝을 몇 번 넘었는지(위로 넘으면 +, 아래로 넘으면 -).
   /// 돌지 않는 바퀴는 늘 0이다.
   final void Function(int index, int laps) onSelected;
+
+  /// 도는 바퀴에서 한 번에 끝을 넘어 더 가지 않고 끝 바로 너머 칸(위로는 처음, 아래로는 마지막)에서 멈춘다.
+  final bool stopAtEnd;
 
   static const double rowHeight = 36;
   static const double selectedHeight = 60;
@@ -281,6 +290,11 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
   /// [target] 줄로 미끄러져 멈춘다. [notify]가 false이면 부모 값으로 돌아가는 것이라 알리지 않는다.
   Future<void> _settleTo(int target, {bool notify = true}) async {
     target = _clamp(target);
+    if (notify && widget.looping && widget.stopAtEnd) {
+      final n = widget.itemCount;
+      final lap = _lap(_row);
+      target = target.clamp(lap * n - 1, (lap + 1) * n);
+    }
     // iOS "동작 줄이기"를 켠 사람에게는 미끄러지지 않고 바로 멈춘다.
     if (MediaQuery.disableAnimationsOf(context)) {
       _position.value = target.toDouble();

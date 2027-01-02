@@ -268,6 +268,44 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('한 번에 여러 칸 돌려도 11과 12 사이를 넘으면 12에서 멈춘다', (tester) async {
+      // 오전 시 바퀴는 12, 6~11이라 12 다음 칸이 6이다. 그대로 두면 오전 11시에서 두 칸 올려
+      // 손을 뗄 때 오전·오후만 바뀌어 오후 6시가 된다.
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final handle = tester.ensureSemantics();
+      // 손가락이 처음 움직이는 약 18은 끌기로 치지 않는다.
+      Future<void> dragRows(int rows) async {
+        await tester.dragFrom(column(tester, 1), Offset(0, -(18 + 36.0 * rows.abs()) * rows.sign));
+        await tester.pumpAndSettle();
+      }
+
+      // 오전 11시에서 2칸, 오전 10시에서 3칸 → 정오
+      await pumpCall(tester, const TimeOfDay(hour: 11, minute: 0));
+      await dragRows(2);
+      expect(current, const TimeOfDay(hour: 12, minute: 0));
+      await pumpCall(tester, const TimeOfDay(hour: 10, minute: 0));
+      await dragRows(3);
+      expect(current, const TimeOfDay(hour: 12, minute: 0));
+
+      // 오후 11시에서 2칸 → 자정. 바퀴도 12를 보여 준다.
+      await pumpCall(tester, const TimeOfDay(hour: 23, minute: 0));
+      await dragRows(2);
+      expect(current, midnight);
+      expect(wheel(tester, '시').value, '12');
+
+      // 반대로 자정에서 2칸 내리면 오후 11시, 정오에서 2칸 내리면 오전 11시
+      await pumpCall(tester, midnight);
+      await dragRows(-2);
+      expect(current, const TimeOfDay(hour: 23, minute: 0));
+      await pumpCall(tester, const TimeOfDay(hour: 12, minute: 0));
+      await dragRows(-2);
+      expect(current, const TimeOfDay(hour: 11, minute: 0));
+      handle.dispose();
+    });
+
     testWidgets('오후 1시에서 시 바퀴를 한 칸 내리면 오전·오후는 그대로 오후 12시(정오)다', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpCall(tester, const TimeOfDay(hour: 13, minute: 30));
