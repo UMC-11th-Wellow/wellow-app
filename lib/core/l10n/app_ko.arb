@@ -8,6 +8,8 @@
   "commonRetry": "다시 시도",
   "commonSkip": "건너뛰기",
   "errorNetwork": "연결이 원활하지 않아요. 인터넷을 확인하고 다시 시도해 주세요.",
+  "errorNetworkBody": "Wi-Fi나 모바일 데이터에 연결한 뒤\n다시 시도해 주세요.",
+  "errorNetworkTitle": "인터넷 연결을 확인해 주세요",
   "errorUnknown": "문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.",
   "homeSetupDone": "앱 기본 세팅이 끝났어요.",
   "onboardingCallTimeHelper": "매일 이 시간에 웰리가 전화해요.",

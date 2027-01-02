@@ -116,7 +116,7 @@ void main() {
   testWidgets('불러오지 못하면 오류 화면이 나오고 다시 시도하면 내 정보가 나온다', (tester) async {
     await tester.pumpWidget(myTestApp(_FailingRepository()));
     await tester.pumpAndSettle();
-    expect(find.text('연결이 원활하지 않아요. 인터넷을 확인하고 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.text('인터넷 연결을 확인해 주세요'), findsOneWidget);
 
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
