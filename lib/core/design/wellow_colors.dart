@@ -58,6 +58,13 @@ abstract final class WellowColors {
   static const badgeUnconfirmedBg = Color(0xFFF1F3F5);
   static const badgeUnconfirmedFg = Color(0xFF505966);
 
+  /// F3-01 루틴 카드의 아이콘 바탕(`icon tile`)
+  static const routineIconBg = Color(0xFFFFF5EB);
+
+  /// F3-01 `체크 원` · partial 바탕, todo 테두리
+  static const routineCheckPartialBg = Color(0xFFFFEBD6);
+  static const routineCheckTodo = Color(0xFFC9CED6);
+
   /// `Wellow V2 / Notice` · Price
   static const noticePriceBg = Color(0xFFFFF5EB);
 }

@@ -4,6 +4,7 @@ import 'package:wellow_app/features/home/home.dart';
 import 'package:wellow_app/features/legal/legal.dart';
 import 'package:wellow_app/features/my/my.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
+import 'package:wellow_app/features/routine/routine.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -75,10 +76,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             index: index,
             onBack: () => context.canPop() ? context.pop() : context.go('/'),
             onNext: () => context.push('/onboarding/routine/setting/${index + 1}'),
-            // 통화 시간(F1-09)을 만들면 그 화면으로 바꾼다.
-            onDone: () => context.go('/'),
+            onDone: () => context.push('/onboarding/call-time'),
           );
         },
+      ),
+      GoRoute(
+        path: '/onboarding/call-time',
+        builder: (context, state) => OnboardingCallTimeScreen(
+          onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          // 첫날 홈(F1-10)을 만들면 그 화면이 나온다.
+          onDone: () => context.go('/'),
+        ),
+      ),
+      GoRoute(
+        // 하단 탭 바를 만들면 루틴 탭으로 옮긴다.
+        path: '/routines',
+        // 루틴 만들기(F3-02)를 만들면 onAdd에서 그 화면을 연다. 그 전에는 추가 버튼을 꺼 둔다.
+        builder: (context, state) => const RoutineTodayScreen(onAdd: null),
       ),
       // 탭바가 생기면 MY 탭으로 옮긴다.
       GoRoute(path: MyScreen.path, builder: (context, state) => const MyScreen()),

@@ -174,7 +174,7 @@ class _SheetState extends ConsumerState<_Sheet> {
                           // 문서 네 줄이 나올 자리만큼 비워 시트 높이가 크게 바뀌지 않게 한다.
                           height: 254,
                           child: switch (state) {
-                            AsyncValue(:final error?, isLoading: false) => ErrorView(
+                            AsyncValue(:final error?, isLoading: false) => ErrorView.inline(
                               error: error,
                               onRetry: () => ref.invalidate(legalDocumentsProvider),
                             ),

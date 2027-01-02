@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
 import 'package:wellow_app/core/design/wellow_spacing.dart';
 import 'package:wellow_app/core/design/wellow_text_styles.dart';
+import 'package:wellow_app/core/l10n/final_consonant.dart';
 import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
 import 'package:wellow_app/core/network/api_exception.dart';
 import 'package:wellow_app/core/widgets/error_view.dart';
@@ -11,13 +12,13 @@ import 'package:wellow_app/core/widgets/wellow_bottom_action.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
 import 'package:wellow_app/core/widgets/wellow_header.dart';
 import 'package:wellow_app/core/widgets/wellow_progress_bar.dart';
+import 'package:wellow_app/core/widgets/wellow_routine_icons.dart';
 import 'package:wellow_app/core/widgets/wellow_setting_row.dart';
 import 'package:wellow_app/features/onboarding/application/onboarding_routine_settings_notifier.dart';
 import 'package:wellow_app/features/onboarding/application/onboarding_routines_notifier.dart';
 import 'package:wellow_app/features/onboarding/data/routine_goal.dart';
 import 'package:wellow_app/features/onboarding/data/routine_schedule.dart';
 import 'package:wellow_app/features/onboarding/presentation/onboarding_goal_sheet.dart';
-import 'package:wellow_app/features/onboarding/presentation/onboarding_routine_tile.dart';
 import 'package:wellow_app/features/onboarding/presentation/onboarding_schedule_sheets.dart';
 import 'package:wellow_app/features/onboarding/presentation/onboarding_sheet.dart';
 import 'package:wellow_app/features/onboarding/presentation/routine_setting_label.dart';
@@ -135,7 +136,7 @@ class _Title extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final name = routine.name;
     final icon = switch (routine) {
-      OnboardingCatalogRoutine(:final routine) => OnboardingRoutineTile.icons[routine.code],
+      OnboardingCatalogRoutine(:final routine) => WellowRoutineIcons.asset(routine.code),
       OnboardingCustomRoutine() => null,
     };
     return Row(
@@ -159,7 +160,9 @@ class _Title extends StatelessWidget {
                       TextSpan(
                         text: routine is OnboardingCustomRoutine
                             ? '\n${l10n.onboardingSettingTitle}'
-                            : l10n.onboardingSettingTitleTopic('${_endsWithConsonant(name)}'),
+                            : l10n.onboardingSettingTitleTopic(
+                                '${endsWithFinalConsonant(name) ?? false}',
+                              ),
                       ),
                     ],
                   ),
@@ -180,17 +183,10 @@ class _Title extends StatelessWidget {
             height: 50,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: WellowColors.peach, shape: BoxShape.circle),
-            child: SvgPicture.asset('assets/icons/ic_routine_$icon.svg', width: 32, height: 32),
+            child: SvgPicture.asset(icon, width: 32, height: 32),
           ),
       ],
     );
-  }
-
-  /// 한글이 받침으로 끝나는지. 끝나면 "은", 아니면 "는"을 붙인다.
-  static bool _endsWithConsonant(String name) {
-    if (name.isEmpty) return false;
-    final code = name.codeUnitAt(name.length - 1);
-    return code >= 0xAC00 && code <= 0xD7A3 && (code - 0xAC00) % 28 != 0;
   }
 }
 

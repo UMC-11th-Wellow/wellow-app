@@ -16,8 +16,43 @@ void main() {
     expect(result, {'items': hasLength(24)});
   });
 
-  test('루틴 만들기를 받아 준다', () async {
-    await expectLater(api.post('/routines', body: {'name': '비타민 챙기기'}), completes);
+  test('루틴을 만들고 고치고 지울 수 있다', () async {
+    final id = switch (await api.post('/routines', body: {'name': '비타민 챙기기'})) {
+      {'id': final String id} => id,
+      _ => fail('id가 없다'),
+    };
+    await expectLater(api.patch('/routines/$id', body: {'timeSlot': 'evening'}), completes);
+    await expectLater(api.delete('/routines/$id'), completes);
+  });
+
+  test('내 정보 수정을 받아 준다', () async {
+    await expectLater(api.patch('/me', body: {'callMinute': 1320}), completes);
+  });
+
+  test('고른 결과를 날짜별로 기억한다', () async {
+    final api = ApiClient(createMockApi(), baseUrl: 'https://mock.invalid/v1');
+    Future<(String, Object?)> fetch() async {
+      if (await api.get('/routines') case {
+        'serviceDate': final String date,
+        'items': final List<Object?> items,
+      }) {
+        final item = items.whereType<Map<String, Object?>>().firstWhere(
+          (item) => item['id'] == 'mock-meditation',
+        );
+        return (date, item['todayStatus']);
+      }
+      fail('응답 모양이 다르다');
+    }
+
+    final (today, before) = await fetch();
+    expect(today, matches(r'^\d{4}-\d{2}-\d{2}$'));
+    expect(before, isNull);
+
+    await api.put('/checkins/2000-01-01/routines/mock-meditation', body: {'status': 'done'});
+    expect((await fetch()).$2, isNull);
+
+    await api.put('/checkins/$today/routines/mock-meditation', body: {'status': 'done'});
+    expect((await fetch()).$2, 'done');
   });
 
   test('동의 문서를 주고 동의 저장을 받아 준다', () async {
