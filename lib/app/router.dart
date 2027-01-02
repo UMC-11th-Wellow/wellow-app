@@ -1,18 +1,45 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wellow_app/core/network/auth_token_store.dart';
+import 'package:wellow_app/features/auth/auth.dart';
 import 'package:wellow_app/features/home/home.dart';
 import 'package:wellow_app/features/my/my.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 import 'package:wellow_app/features/routine/routine.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final tokenStore = ref.watch(authTokenStoreProvider);
+  // 앱을 켠 뒤 마지막으로 로그인한 계정.
+  String? lastUserId;
   final router = GoRouter(
     initialLocation: '/splash',
     routes: [
       GoRoute(
         path: '/splash',
-        // 소셜 로그인(F1-02)을 만들면 그 화면으로 바꾼다.
-        builder: (context, state) => OnboardingSplashScreen(onDone: () => context.go('/')),
+        builder: (context, state) => OnboardingSplashScreen(
+          onDone: () async {
+            final tokens = await tokenStore.read();
+            if (context.mounted) context.go(tokens == null ? LoginScreen.path : '/');
+          },
+        ),
+      ),
+      GoRoute(
+        path: LoginScreen.path,
+        // 스플래시에서 전환 효과 없이 넘어온다(Figma F1-01).
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: LoginScreen(
+            // 약관 동의(F1-03)를 만들면 requiresConsents일 때 그 화면을 먼저 연다.
+            onDone: (result) {
+              // 같은 계정이면 온보딩에서 정한 값을 이어서 쓴다.
+              if (result.userId != lastUserId) resetOnboarding(ref);
+              lastUserId = result.userId;
+              context.go(result.isOnboarded ? '/' : '/onboarding/name');
+            },
+          ),
+        ),
       ),
       GoRoute(
         path: '/',
@@ -81,6 +108,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: CallNameScreen.path, builder: (context, state) => const CallNameScreen()),
     ],
   );
+  // 다른 기기에서 로그인하거나 오래 쓰지 않아 로그인이 끊기면 어느 화면에서든 다시 로그인한다.
+  final signedOut = tokenStore.signedOut.listen((_) => router.go(LoginScreen.path));
+  ref.onDispose(() => unawaited(signedOut.cancel()));
   ref.onDispose(router.dispose);
   return router;
 });

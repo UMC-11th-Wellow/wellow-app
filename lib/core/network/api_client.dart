@@ -5,26 +5,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:wellow_app/core/config/app_config.dart';
 import 'package:wellow_app/core/network/api_exception.dart';
+import 'package:wellow_app/core/network/auth_token_store.dart';
 import 'package:wellow_app/core/network/mock_api.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   final client = AppConfig.useMockApi ? createMockApi() : http.Client();
   ref.onDispose(client.close);
-  return ApiClient(client, baseUrl: AppConfig.apiBaseUrl);
+  return ApiClient(
+    client,
+    baseUrl: AppConfig.apiBaseUrl,
+    tokenStore: ref.watch(authTokenStoreProvider),
+  );
 });
 
 /// 서버 호출은 모두 여기를 거친다. 서버 응답의 `result`를 돌려주고, 요청이 실패하면 언제나
 /// [ApiException]을 던진다.
+///
+/// 로그인했으면 액세스 토큰을 붙인다. 만료됐으면 재발급받아 한 번 더 보내고, 로그인이 끊겼으면
+/// [AuthTokenStore.signOut]으로 알린다.
 class ApiClient {
-  const ApiClient(
+  ApiClient(
     this._client, {
     required this.baseUrl,
+    this.tokenStore,
     this.timeout = const Duration(seconds: 15),
   });
 
   final http.Client _client;
   final String baseUrl;
+  final AuthTokenStore? tokenStore;
   final Duration timeout;
+
+  /// 다시 로그인해야만 풀리는 오류.
+  static const _signedOutCodes = {
+    'AUTH_INVALID_REFRESH_TOKEN',
+    'AUTH_LOGGED_IN_ELSEWHERE',
+    'ACCOUNT_DELETING',
+  };
+
+  /// 진행 중인 재발급. 리프레시 토큰은 한 번만 쓸 수 있어 동시에 여러 번 보내면 안 된다.
+  Future<void>? _refreshing;
 
   Future<Object?> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
@@ -43,12 +63,64 @@ class ApiClient {
     Map<String, String>? query,
     Object? body,
   }) async {
+    final store = tokenStore;
+    // 답을 기다리는 동안 다른 계정으로 로그인하면 번호가 달라진다. 그 로그인은 건드리지 않는다.
+    final session = store?.session;
+    final tokens = await store?.read();
+    Future<Object?> send(AuthTokens? tokens) =>
+        _request(method, path, query: query, body: body, tokens: tokens);
+
+    try {
+      try {
+        return await send(tokens);
+      } on ApiException catch (error) {
+        if (store == null || tokens == null || error.code != 'UNAUTHORIZED') rethrow;
+        if (store.session != session) rethrow;
+        final renewed = await _renew(store, tokens);
+        if (renewed == null || store.session != session) rethrow;
+        // 서버가 로그인 확인에서 막아 아무것도 처리하지 않았으므로 다시 보내도 된다.
+        return await send(renewed);
+      }
+    } on ApiException catch (error) {
+      final isSignedOut = tokens == null
+          ? error.code == 'UNAUTHORIZED'
+          : _signedOutCodes.contains(error.code);
+      if (store != null && store.session == session && isSignedOut) await store.signOut();
+      rethrow;
+    }
+  }
+
+  /// [used]가 만료됐을 때 쓸 새 토큰. 그사이 다른 요청이 재발급받았으면 그 토큰을 준다.
+  Future<AuthTokens?> _renew(AuthTokenStore store, AuthTokens used) async {
+    if (await store.read() == used) {
+      await (_refreshing ??= _refresh(store, used).whenComplete(() => _refreshing = null));
+    }
+    return store.read();
+  }
+
+  Future<void> _refresh(AuthTokenStore store, AuthTokens used) async {
+    final session = store.session;
+    final tokens = AuthTokens.tryParse(
+      await _request('POST', '/auth/refresh', body: {'refreshToken': used.refreshToken}),
+    );
+    if (tokens == null) throw const ApiException(ApiException.invalidResponse);
+    if (store.session == session) await store.renew(tokens);
+  }
+
+  Future<Object?> _request(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Object? body,
+    AuthTokens? tokens,
+  }) async {
     final abort = Completer<void>();
     final request = http.AbortableRequest(
       method,
       Uri.parse('$baseUrl$path').replace(queryParameters: query),
       abortTrigger: abort.future,
     );
+    if (tokens != null) request.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       try {

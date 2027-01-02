@@ -104,7 +104,6 @@ class _OnboardingNameScreenState extends ConsumerState<OnboardingNameScreen> {
                   ),
                   OnboardingNameField(
                     controller: _controller,
-                    maxLength: OnboardingNameNotifier.maxLength,
                     hint: l10n.onboardingNameHint,
                     onSubmitted: _next,
                   ),

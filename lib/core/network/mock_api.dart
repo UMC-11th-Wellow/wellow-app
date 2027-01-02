@@ -34,6 +34,14 @@ Future<http.Response> _handle(http.Request request, Map<String, Object?> results
   }
   final today = _serviceDate();
   return switch ((request.method, path)) {
+    ('POST', '/auth/social') => _response(200, 'AUTH_LOGIN_SUCCESS', '로그인했어요.', {
+      'accessToken': 'mock-access-token',
+      'refreshToken': 'mock-refresh-token',
+      'isNewUser': true,
+      'requiresConsents': true,
+      'suggestedCallName': '웰리',
+      'user': {'id': 'mock-user', 'onboardingCompletedAt': null},
+    }),
     ('GET', '/routines') => _response(200, 'OK', '요청에 성공했어요.', {
       'serviceDate': today,
       'items': [

@@ -6,6 +6,15 @@ abstract final class AppConfig {
   /// 서버 대신 앱 안의 가짜 응답을 쓴다. 서버 API가 나오기 전에 화면을 볼 때만 켠다(`env/mock.json`).
   static const useMockApi = bool.fromEnvironment('USE_MOCK_API');
 
+  /// 카카오 네이티브 앱 키. 비어 있으면 카카오 로그인을 시작하지 않고 실패로 안내한다.
+  /// 값을 넣을 때 `ios/Runner/Info.plist`의 URL 스킴에 `kakao{네이티브 앱 키}`도 추가한다.
+  static const kakaoNativeAppKey = String.fromEnvironment('KAKAO_NATIVE_APP_KEY');
+
+  /// Google iOS 클라이언트 ID. 비어 있으면 Google 로그인을 시작하지 않고 실패로 안내한다.
+  /// 값을 넣을 때 `ios/Runner/Info.plist`의 URL 스킴에 거꾸로 쓴 클라이언트 ID도 추가한다.
+  /// 스킴 없이 로그인을 시작하면 앱이 꺼진다.
+  static const googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+
   /// 빠뜨리고 실행하면 서버 호출이 조용히 실패하므로 시작할 때 알린다.
   static void check() {
     if (apiBaseUrl.isEmpty) {

@@ -67,4 +67,8 @@ abstract final class WellowColors {
 
   /// `Wellow V2 / Notice` · Price
   static const noticePriceBg = Color(0xFFFFF5EB);
+
+  /// F1-02 `로그인 버튼` · 카카오 바탕, Google 테두리
+  static const loginKakaoBg = Color(0xFFFEE500);
+  static const loginGoogleBorder = Color(0xFFDADCE0);
 }

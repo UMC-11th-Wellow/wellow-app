@@ -106,12 +106,16 @@ void main() {
     expect(backCount, 1);
   });
 
-  testWidgets('10자를 넘게 쓸 수 없고 이모지는 한 글자로 센다', (tester) async {
+  testWidgets('10자를 넘게 쓸 수 없고 이모지는 서버처럼 센다', (tester) async {
     await pump(tester);
     await enterName(tester, '가나다라마바사아자차카타');
     expect(find.text('10/10'), findsOneWidget);
     await enterName(tester, '👍🏻조이');
-    expect(find.text('3/10'), findsOneWidget);
+    expect(find.text('4/10'), findsOneWidget);
+    // 가족 이모지는 서버가 7자로 센다. 두 번째는 넘치므로 쪼개지 않고 통째로 뺀다.
+    await enterName(tester, '👨‍👩‍👧‍👦👨‍👩‍👧‍👦');
+    expect(find.text('👨‍👩‍👧‍👦'), findsOneWidget);
+    expect(find.text('7/10'), findsOneWidget);
   });
 
   testWidgets('iPhone에서 글자를 조합하는 중에 다음을 눌러도 10자까지만 기억한다', (tester) async {
@@ -131,7 +135,8 @@ void main() {
 
   test('10자로 자른 끝에 공백이 남으면 지우고, 이모지는 쪼개지 않는다', () {
     expect(OnboardingNameNotifier.normalize('가나다라마바사아자 차'), '가나다라마바사아자');
-    expect(OnboardingNameNotifier.normalize('👍🏻' * 11), '👍🏻' * 10);
+    expect(OnboardingNameNotifier.normalize('👍🏻' * 11), '👍🏻' * 5);
+    expect(OnboardingNameNotifier.normalize('👨‍👩‍👧‍👦조이👨‍👩‍👧‍👦'), '👨‍👩‍👧‍👦조이');
   });
 
   testWidgets('키보드의 다음은 이름이 있을 때만 넘어가고, 없으면 키보드를 닫지 않는다', (tester) async {

@@ -1,6 +1,7 @@
 export 'package:wellow_app/features/onboarding/application/onboarding_call_time_notifier.dart';
 export 'package:wellow_app/features/onboarding/application/onboarding_categories_notifier.dart';
 export 'package:wellow_app/features/onboarding/application/onboarding_name_notifier.dart';
+export 'package:wellow_app/features/onboarding/application/onboarding_reset.dart';
 export 'package:wellow_app/features/onboarding/application/onboarding_routine_settings_notifier.dart';
 export 'package:wellow_app/features/onboarding/application/onboarding_routines_notifier.dart';
 export 'package:wellow_app/features/onboarding/data/routine_catalog.dart';
