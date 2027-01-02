@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/app/router.dart';
 import 'package:wellow_app/app/wellow_app.dart';
@@ -179,6 +183,44 @@ void main() {
     router.go('/onboarding/name');
     await tester.pumpAndSettle();
     expect(find.byType(WellowTabBar), findsNothing);
+  });
+
+  testWidgets('다른 탭이나 위에 열린 화면에서 루틴 탭으로 돌아오면 목록을 새로 불러온다', (tester) async {
+    var requestCount = 0;
+    final mock = createMockApi();
+    final router = await pumpApp(
+      tester,
+      api: ApiClient(
+        MockClient((request) async {
+          if (request.method == 'GET' && request.url.path == '/v1/routines') requestCount++;
+          return http.Response.fromStream(
+            await mock.send(http.Request(request.method, request.url)..body = request.body),
+          );
+        }),
+        baseUrl: 'https://mock.invalid/v1',
+      ),
+    );
+    router.go('/routines');
+    await tester.pump();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 1);
+
+    await tester.tap(find.text('홈'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 1);
+
+    await tester.tap(find.text('루틴'));
+    await tester.pump();
+    // 새로 불러오는 동안에도 보던 목록이 남아 있다.
+    expect(find.byType(RoutineCheckButton), findsWidgets);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 2);
+
+    unawaited(router.push(CallNameScreen.path));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    router.pop();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 3);
   });
 
   testWidgets('아직 화면이 없는 탭은 눌러도 그대로다', (tester) async {

@@ -38,6 +38,22 @@ class _RoutineTodayScreenState extends ConsumerState<RoutineTodayScreen> {
     _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(todayRoutinesProvider));
   }
 
+  /// 다른 탭에 있거나 위에 다른 화면이 열려 가려진 동안 false다.
+  bool _isShown = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 탭은 화면을 지우지 않으므로, 다시 보일 때 새로 불러온다. 다른 화면에서 루틴이 바뀌었을 수 있다.
+    final wasShown = _isShown;
+    _isShown = TickerMode.valuesOf(context).enabled;
+    if (wasShown || !_isShown) return;
+    // 그리는 중에는 Provider를 바꿀 수 없다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(todayRoutinesProvider);
+    });
+  }
+
   @override
   void dispose() {
     _lifecycle.dispose();
