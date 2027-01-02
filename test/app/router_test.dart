@@ -1,14 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/app/router.dart';
 import 'package:wellow_app/app/wellow_app.dart';
+import 'package:wellow_app/core/network/auth_token_store.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
+import 'package:wellow_app/features/auth/auth.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
 import 'package:wellow_app/features/routine/routine.dart';
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   Future<GoRouter> pumpApp(WidgetTester tester) async {
     final container = ProviderContainer(
       overrides: [
@@ -31,15 +36,36 @@ void main() {
     return container.read(routerProvider);
   }
 
-  testWidgets('앱을 켜면 스플래시가 나오고, 첫 화면으로 넘어간 뒤에는 돌아가지 않는다', (tester) async {
+  for (final isLoggedIn in [false, true]) {
+    final next = isLoggedIn ? '/' : LoginScreen.path;
+    testWidgets('로그인${isLoggedIn ? '했' : '하지 않았'}으면 스플래시 뒤에 $next 로 가고 돌아가지 않는다', (tester) async {
+      if (isLoggedIn) {
+        FlutterSecureStorage.setMockInitialValues({
+          'authTokens': '{"accessToken":"a","refreshToken":"r"}',
+        });
+      }
+      final router = await pumpApp(tester);
+      expect(router.state.uri.path, '/splash');
+      await tester.pump(OnboardingSplashScreen.duration);
+      // 전환 효과가 없어 토큰을 읽고 나면 바로 스플래시가 사라진다.
+      await tester.pump();
+      expect(router.state.uri.path, next);
+      expect(router.canPop(), isFalse);
+      expect(find.byType(OnboardingSplashScreen), findsNothing);
+    });
+  }
+
+  testWidgets('로그인이 끊기면 어느 화면에서든 로그인 화면으로 간다', (tester) async {
     final router = await pumpApp(tester);
-    expect(router.state.uri.path, '/splash');
-    await tester.pump(OnboardingSplashScreen.duration);
-    // 전환 효과가 없어 바로 다음 장면에서 스플래시가 사라진다.
-    await tester.pump();
-    expect(router.state.uri.path, '/');
-    expect(router.canPop(), isFalse);
-    expect(find.byType(OnboardingSplashScreen), findsNothing);
+    router.go('/onboarding/category');
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      ProviderScope.containerOf(tester.element(find.byType(WellowApp)))
+          .read(authTokenStoreProvider)
+          .signOut,
+    );
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, LoginScreen.path);
   });
 
   testWidgets('이름 입력으로 바로 들어와 뒤로 가면 첫 화면으로 간다', (tester) async {
