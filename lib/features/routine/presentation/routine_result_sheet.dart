@@ -11,6 +11,8 @@ import 'package:wellow_app/features/routine/data/today_routines.dart';
 Future<RoutineResult?> showRoutineResultSheet(BuildContext context, TodayRoutine routine) =>
     showModalBottomSheet<RoutineResult>(
       context: context,
+      // 탭 바까지 덮는다.
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: WellowColors.surface,

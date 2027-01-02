@@ -65,6 +65,12 @@ abstract final class WellowColors {
   static const routineCheckPartialBg = Color(0xFFFFEBD6);
   static const routineCheckTodo = Color(0xFFC9CED6);
 
+  /// `WF/TabBar`. 고른 탭은 아이콘과 글자가 같은 색이다.
+  static const tabBorder = Color(0xFFD6D6D6);
+  static const tabIcon = Color(0xFF8A8A8A);
+  static const tabLabel = Color(0xFF6B6B6B);
+  static const tabSelected = Color(0xFF1F1F1F);
+
   /// `Wellow V2 / Notice` · Price
   static const noticePriceBg = Color(0xFFFFF5EB);
 }

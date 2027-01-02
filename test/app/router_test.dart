@@ -1,15 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/app/router.dart';
 import 'package:wellow_app/app/wellow_app.dart';
+import 'package:wellow_app/app/wellow_tab_bar.dart';
+import 'package:wellow_app/core/network/api_client.dart';
+import 'package:wellow_app/core/network/mock_api.dart';
 import 'package:wellow_app/core/widgets/wellow_button.dart';
+import 'package:wellow_app/features/home/home.dart';
+import 'package:wellow_app/features/my/my.dart';
 import 'package:wellow_app/features/onboarding/onboarding.dart';
+import 'package:wellow_app/features/routine/presentation/routine_check_button.dart';
 import 'package:wellow_app/features/routine/routine.dart';
 
 void main() {
-  Future<GoRouter> pumpApp(WidgetTester tester) async {
+  Future<GoRouter> pumpApp(WidgetTester tester, {ApiClient? api}) async {
     final container = ProviderContainer(
       overrides: [
         routineCatalogProvider.overrideWith(
@@ -22,6 +32,7 @@ void main() {
             ),
           ],
         ),
+        if (api != null) apiClientProvider.overrideWithValue(api),
       ],
     );
     addTearDown(container.dispose);
@@ -130,5 +141,109 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(RoutineTodayScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('마이 탭을 누르면 마이 화면이 나오고, 이름 바꾸기는 탭 바를 덮는다', (tester) async {
+    final router = await pumpApp(tester);
+    router.go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(WellowTabBar), matching: find.text('MY')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, MyScreen.path);
+    expect(find.byType(MyScreen), findsOneWidget);
+
+    await tester.tap(find.text('부르는 이름'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CallNameScreen), findsOneWidget);
+    expect(find.byType(WellowTabBar), findsNothing);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(MyScreen), findsOneWidget);
+    expect(find.byType(WellowTabBar), findsOneWidget);
+  });
+
+  testWidgets('탭을 누르면 화면이 바뀌고, 온보딩에서는 탭 바가 보이지 않는다', (tester) async {
+    final router = await pumpApp(tester);
+    router.go('/');
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.tap(find.text('루틴'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/routines');
+    expect(find.byType(RoutineTodayScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+
+    await tester.tap(find.text('홈'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/');
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    router.go('/onboarding/name');
+    await tester.pumpAndSettle();
+    expect(find.byType(WellowTabBar), findsNothing);
+  });
+
+  testWidgets('다른 탭이나 위에 열린 화면에서 루틴 탭으로 돌아오면 목록을 새로 불러온다', (tester) async {
+    var requestCount = 0;
+    final mock = createMockApi();
+    final router = await pumpApp(
+      tester,
+      api: ApiClient(
+        MockClient((request) async {
+          if (request.method == 'GET' && request.url.path == '/v1/routines') requestCount++;
+          return http.Response.fromStream(
+            await mock.send(http.Request(request.method, request.url)..body = request.body),
+          );
+        }),
+        baseUrl: 'https://mock.invalid/v1',
+      ),
+    );
+    router.go('/routines');
+    await tester.pump();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 1);
+
+    await tester.tap(find.text('홈'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 1);
+
+    await tester.tap(find.text('루틴'));
+    await tester.pump();
+    // 새로 불러오는 동안에도 보던 목록이 남아 있다.
+    expect(find.byType(RoutineCheckButton), findsWidgets);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 2);
+
+    unawaited(router.push(CallNameScreen.path));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    router.pop();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(requestCount, 3);
+  });
+
+  testWidgets('아직 화면이 없는 탭은 눌러도 그대로다', (tester) async {
+    final router = await pumpApp(tester);
+    router.go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('기록'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/');
+  });
+
+  testWidgets('결과 고르기 시트를 열면 탭 바까지 덮여 탭을 누를 수 없다', (tester) async {
+    final router = await pumpApp(
+      tester,
+      api: ApiClient(createMockApi(), baseUrl: 'https://mock.invalid/v1'),
+    );
+    router.go('/routines');
+    // 스플래시를 먼저 치워야 시간이 지나도 홈으로 가지 않는다.
+    await tester.pump();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.tap(find.byType(RoutineCheckButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text('못 했어요'), findsOneWidget);
+    expect(find.text('홈').hitTestable(), findsNothing);
   });
 }
