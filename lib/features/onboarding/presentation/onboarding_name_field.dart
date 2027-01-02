@@ -3,20 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wellow_app/core/design/wellow_colors.dart';
 import 'package:wellow_app/core/design/wellow_spacing.dart';
 import 'package:wellow_app/core/design/wellow_text_styles.dart';
+import 'package:wellow_app/features/onboarding/application/onboarding_name_notifier.dart';
 
 /// F1-04 `이름 입력`. F7-02에 쓰는 `WellowTextField`와 달리
 /// 높이가 54이고, 안내 글자가 있고, 누르면 주황 테두리가 생긴다.
 class OnboardingNameField extends StatefulWidget {
   const OnboardingNameField({
     required this.controller,
-    required this.maxLength,
     required this.hint,
     required this.onSubmitted,
     super.key,
   });
 
   final TextEditingController controller;
-  final int maxLength;
 
   /// 비어 있을 때 보이는 글자. VoiceOver가 읽는 입력칸 이름으로도 쓴다.
   final String hint;
@@ -83,7 +82,7 @@ class _OnboardingNameFieldState extends State<OnboardingNameField> {
                         textInputAction: TextInputAction.next,
                         // onSubmitted를 쓰면 이름이 비어 있어도 키보드가 닫힌다.
                         onEditingComplete: widget.onSubmitted,
-                        inputFormatters: [LengthLimitingTextInputFormatter(widget.maxLength)],
+                        inputFormatters: const [_NameLengthFormatter()],
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                           isCollapsed: true,
@@ -98,7 +97,7 @@ class _OnboardingNameFieldState extends State<OnboardingNameField> {
                   child: ValueListenableBuilder(
                     valueListenable: widget.controller,
                     builder: (context, value, _) => Text(
-                      '${value.text.characters.length}/${widget.maxLength}',
+                      '${OnboardingNameNotifier.lengthOf(value.text)}/${OnboardingNameNotifier.maxLength}',
                       style: WellowTextStyles.b10.copyWith(
                         color: WellowColors.onSurfaceContainerHighest,
                       ),
@@ -110,6 +109,28 @@ class _OnboardingNameFieldState extends State<OnboardingNameField> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 이름을 [OnboardingNameNotifier.maxLength]자까지만 쓰게 한다.
+class _NameLengthFormatter extends TextInputFormatter {
+  const _NameLengthFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    // 한글을 조합하는 중에 자르면 글자가 깨진다. 넘친 글자는 저장할 때 자른다.
+    if (newValue.isComposingRangeValid && !newValue.composing.isCollapsed) return newValue;
+    final text = OnboardingNameNotifier.truncate(newValue.text);
+    if (text == newValue.text) return newValue;
+    // 이미 꽉 찼으면 가운데에 끼워 써도 뒷글자가 밀려 지워지지 않게 한다.
+    if (OnboardingNameNotifier.lengthOf(oldValue.text) == OnboardingNameNotifier.maxLength &&
+        oldValue.selection.isCollapsed) {
+      return oldValue;
+    }
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: newValue.selection.end.clamp(0, text.length)),
     );
   }
 }
