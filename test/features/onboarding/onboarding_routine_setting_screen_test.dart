@@ -220,7 +220,7 @@ void main() {
     expect((backs, dones), (0, 0));
 
     response.complete(
-      http.Response('{"isSuccess":true,"code":"CREATED","message":"","result":null}', 201),
+      http.Response('{"isSuccess":true,"code":"CREATED","message":"","result":{"id":"id-1"}}', 201),
     );
     await tester.pumpAndSettle();
     expect((backs, dones), (0, 1));
@@ -237,7 +237,7 @@ void main() {
     expect(dones, 0);
 
     response.complete(
-      http.Response('{"isSuccess":true,"code":"CREATED","message":"","result":null}', 201),
+      http.Response('{"isSuccess":true,"code":"CREATED","message":"","result":{"id":"id-1"}}', 201),
     );
     await tester.pumpAndSettle();
     expect(dones, 1);

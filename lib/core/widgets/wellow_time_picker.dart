@@ -6,7 +6,8 @@ import 'package:wellow_app/core/design/wellow_text_styles.dart';
 import 'package:wellow_app/core/l10n/generated/app_localizations.dart';
 
 /// Figma `예약/전화 시각`. 웰리가 전화할 시각을 오전·오후, 시, 분 바퀴로 고른다.
-/// 시와 분은 끝에서 처음으로 이어서 돈다. 바퀴가 멈추면 [onChanged]가 불린다.
+/// 시와 분은 끝에서 처음으로 이어서 돈다. 시가 11과 12 사이를 넘으면 오전·오후도 함께 바뀐다
+/// (오후 11시 다음은 자정, 오전 11시 다음은 정오). 바퀴가 멈추면 [onChanged]가 불린다.
 ///
 /// 자정(오전 12:00)은 `TimeOfDay(hour: 0, minute: 0)`이다. 서버에 보낼 때는
 /// `toCallMinute()`(core/network/call_minute.dart)로 바꾼다.
@@ -29,7 +30,7 @@ class WellowTimePicker extends StatelessWidget {
   /// [latest]가 [earliest]보다 이르면 자정을 넘는 범위다. 전화 시각은
   /// `callTimeEarliest`(오전 6:00)~`callTimeLatest`(오전 12:00)를 준다.
   /// 바퀴에는 고를 수 있는 시각만 나온다. 이때 오전 시 바퀴는 12(자정), 6~11이고,
-  /// 자정이면 분 바퀴는 00뿐이다. 오전·오후를 바꿔 고를 수 없는 시각이 되면
+  /// 자정이면 분 바퀴는 00뿐이다. 오전·오후가 바뀌어 고를 수 없는 시각이 되면
   /// 가장 가까운 시각으로 옮긴다.
   final TimeOfDay? earliest;
   final TimeOfDay? latest;
@@ -55,6 +56,12 @@ class WellowTimePicker extends StatelessWidget {
     final periods = [0, 1].where((p) => _hoursIn(p).isNotEmpty).toList();
     final hours = _hoursIn(period);
     final minutes = _minutesIn(period, hour);
+    // 시 바퀴가 11 다음에 12로 이어질 때만 끝을 넘으면 오전·오후를 바꾼다.
+    final flipsAtTwelve = periods.length == 2 && hours.first == 0 && hours.last == 11;
+    // 오전·오후의 시 칸이 다르면(예: 오전 12, 6~11) 끝을 넘은 뒤의 칸이 바뀐 오전·오후의 시와
+    // 맞지 않는다. 이때는 한 번에 많이 돌려도 11과 12 사이를 넘으면 12(또는 11)에서 멈춘다.
+    final stopsAtTwelve =
+        flipsAtTwelve && (hours.length != 12 || _hoursIn(1 - period).length != 12);
 
     void emit({int? period, int? hour, int? minute}) {
       final next = _closest(
@@ -93,18 +100,23 @@ class WellowTimePicker extends StatelessWidget {
                     looping: false,
                     selected: periods.indexOf(period),
                     labelOf: (i) => periods[i] == 0 ? l10n.timeAm : l10n.timePm,
-                    onSelected: (i) => emit(period: periods[i]),
+                    onSelected: (i, _) => emit(period: periods[i]),
                   ),
                 ),
                 Expanded(
                   child: _Wheel(
                     semanticLabel: l10n.timePickerHour,
                     itemCount: hours.length,
-                    // 12칸이 다 있을 때만 끝에서 처음으로 돈다.
-                    looping: hours.length == 12,
+                    // 12칸이 다 있거나 끝을 넘어 오전·오후가 바뀔 때만 끝에서 처음으로 돈다.
+                    looping: hours.length == 12 || flipsAtTwelve,
+                    stopAtEnd: stopsAtTwelve,
                     selected: hours.indexOf(hour),
                     labelOf: (i) => '${hours[i] == 0 ? 12 : hours[i]}',
-                    onSelected: (i) => emit(hour: hours[i]),
+                    // 끝을 홀수 번 넘었으면 11과 12 사이를 지난 것이다.
+                    onSelected: (i, laps) => emit(
+                      period: flipsAtTwelve && laps.isOdd ? 1 - period : null,
+                      hour: hours[i],
+                    ),
                   ),
                 ),
                 Expanded(
@@ -114,7 +126,7 @@ class WellowTimePicker extends StatelessWidget {
                     looping: minutes.length == 60 ~/ minuteInterval,
                     selected: minutes.indexOf(value.minute),
                     labelOf: (i) => minutes[i].toString().padLeft(2, '0'),
-                    onSelected: (i) => emit(minute: minutes[i]),
+                    onSelected: (i, _) => emit(minute: minutes[i]),
                   ),
                 ),
               ],
@@ -187,6 +199,7 @@ class _Wheel extends StatefulWidget {
     required this.selected,
     required this.labelOf,
     required this.onSelected,
+    this.stopAtEnd = false,
   });
 
   final String semanticLabel;
@@ -194,7 +207,13 @@ class _Wheel extends StatefulWidget {
   final bool looping;
   final int selected;
   final String Function(int index) labelOf;
-  final ValueChanged<int> onSelected;
+
+  /// 멈춘 칸과, 지난번 멈춘 자리에서 끝을 몇 번 넘었는지(위로 넘으면 +, 아래로 넘으면 -).
+  /// 돌지 않는 바퀴는 늘 0이다.
+  final void Function(int index, int laps) onSelected;
+
+  /// 도는 바퀴에서 한 번에 끝을 넘어 더 가지 않고 끝 바로 너머 칸(위로는 처음, 아래로는 마지막)에서 멈춘다.
+  final bool stopAtEnd;
 
   static const double rowHeight = 36;
   static const double selectedHeight = 60;
@@ -217,6 +236,9 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
 
   bool _dragging = false;
 
+  // 마지막으로 멈춘 줄의 번호. 끝을 몇 번 넘었는지 셀 때 쓴다.
+  late int _row = widget.selected;
+
   int _wrap(int i) => widget.looping ? i % widget.itemCount : i;
   int get _current => _wrap(_position.value.round());
 
@@ -228,6 +250,7 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
     if (old.itemCount != widget.itemCount || old.looping != widget.looping) {
       _position.stop();
       _position.value = widget.selected.toDouble();
+      _row = widget.selected;
       return;
     }
     // 손가락으로 끄는 중에는 손가락을 따른다.
@@ -240,7 +263,8 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
     } else if (_current == widget.selected) {
       return;
     }
-    _position.value = _nearest(widget.selected).toDouble();
+    _row = _nearest(widget.selected);
+    _position.value = _row.toDouble();
   }
 
   @override
@@ -260,8 +284,17 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
 
   int _clamp(int target) => widget.looping ? target : target.clamp(0, widget.itemCount - 1);
 
-  Future<void> _settleTo(int target) async {
+  /// 몇 번째 바퀴인지. 0~n-1은 0, n~2n-1은 1, -n~-1은 -1이다.
+  int _lap(int row) => (row - row % widget.itemCount) ~/ widget.itemCount;
+
+  /// [target] 줄로 미끄러져 멈춘다. [notify]가 false이면 부모 값으로 돌아가는 것이라 알리지 않는다.
+  Future<void> _settleTo(int target, {bool notify = true}) async {
     target = _clamp(target);
+    if (notify && widget.looping && widget.stopAtEnd) {
+      final n = widget.itemCount;
+      final lap = _lap(_row);
+      target = target.clamp(lap * n - 1, (lap + 1) * n);
+    }
     // iOS "동작 줄이기"를 켠 사람에게는 미끄러지지 않고 바로 멈춘다.
     if (MediaQuery.disableAnimationsOf(context)) {
       _position.value = target.toDouble();
@@ -274,12 +307,15 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
       if (!mounted) return;
     }
     final index = _wrap(target);
-    if (index != widget.selected) widget.onSelected(index);
+    final laps = _lap(target) - _lap(_row);
+    _row = target;
+    if (!notify) return;
+    if (index != widget.selected || laps != 0) widget.onSelected(index, laps);
     // 부모가 값을 받지 않으면(고를 수 없는 시각 등) 다음 프레임에 부모 값으로 돌아간다.
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
         if (!mounted || _dragging || _position.isAnimating) return;
-        if (_current != widget.selected) _settleTo(_nearest(widget.selected));
+        if (_current != widget.selected) _settleTo(_nearest(widget.selected), notify: false);
       })
       ..ensureVisualUpdate();
   }

@@ -124,7 +124,7 @@ class _Catalog extends ConsumerWidget {
         children: [
           // 고른 뒤 돌아왔을 때 불러오지 못해도, 고른 루틴은 보고 해제할 수 있어야 한다.
           if (selected.isNotEmpty) _CategorySections(sections: _sections(categories, selected)),
-          ErrorView(error: error, onRetry: () => ref.invalidate(routineCatalogProvider)),
+          ErrorView.inline(error: error, onRetry: () => ref.invalidate(routineCatalogProvider)),
         ],
       ),
       _ => Padding(
