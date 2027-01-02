@@ -70,6 +70,8 @@ class OnboardingRoutinesNotifier extends Notifier<List<OnboardingRoutine>> {
     state = [...state, OnboardingCustomRoutine(name)];
   }
 
+  void clear() => state = const [];
+
   void removeCustom(OnboardingCustomRoutine routine) {
     // 이름이 같은 루틴이 둘일 수 있어 누른 것만 지운다.
     state = [

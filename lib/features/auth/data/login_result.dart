@@ -4,6 +4,7 @@ import 'package:wellow_app/core/network/auth_token_store.dart';
 /// `POST /v1/auth/social`의 응답 가운데 앱이 쓰는 값.
 class LoginResult {
   const LoginResult({
+    required this.userId,
     required this.tokens,
     required this.requiresConsents,
     required this.isOnboarded,
@@ -16,9 +17,13 @@ class LoginResult {
       if (json case {
         'requiresConsents': final bool requiresConsents,
         'suggestedCallName': final String? suggestedCallName,
-        'user': {'onboardingCompletedAt': final String? onboardingCompletedAt},
+        'user': {
+          'id': final String userId,
+          'onboardingCompletedAt': final String? onboardingCompletedAt,
+        },
       }) {
         return LoginResult(
+          userId: userId,
           tokens: tokens,
           requiresConsents: requiresConsents,
           isOnboarded: onboardingCompletedAt != null,
@@ -28,6 +33,8 @@ class LoginResult {
     }
     throw const ApiException(ApiException.invalidResponse);
   }
+
+  final String userId;
 
   final AuthTokens tokens;
 

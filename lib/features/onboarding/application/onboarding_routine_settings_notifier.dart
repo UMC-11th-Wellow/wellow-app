@@ -78,7 +78,7 @@ class OnboardingRoutineSaveNotifier extends Notifier<bool> {
   /// 또 만들지 않고 달라진 것만 보낸다.
   /// 추천 루틴은 풀었다가 다시 고르면 새 객체가 되므로 코드로, 이름이 같을 수 있는 직접 입력
   /// 루틴은 객체로 구분한다.
-  final _saved = <Object, _SavedRoutine>{};
+  var _saved = <Object, _SavedRoutine>{};
 
   Object _key(OnboardingRoutine routine) => switch (routine) {
     OnboardingCatalogRoutine(:final routine) => routine.code,
@@ -86,12 +86,17 @@ class OnboardingRoutineSaveNotifier extends Notifier<bool> {
   };
 
   @override
-  bool build() => false;
+  bool build() {
+    _saved = {};
+    return false;
+  }
 
   /// 서버의 루틴을 지금 고른 것과 같게 만든다. 뺀 루틴은 지우고, 바꾼 값은 수정하고, 새 루틴은 만든다.
   /// 모두 저장하면 끝나고, 실패하면 `ApiException`을 던진다. 이미 저장하는 중이면 바로 끝난다.
   Future<void> save() async {
     if (state) return;
+    // 저장하는 동안 다른 계정으로 로그인하면 새 기록에 섞이지 않게 한다.
+    final savedRoutines = _saved;
     final api = ref.read(apiClientProvider);
     final settings = ref.read(onboardingRoutineSettingsProvider);
     // 직접 쓴 이름은 서버가 거절할 수 있다. 추천 루틴만 먼저 저장된 채로 돌아가 고치게 되지 않도록
@@ -106,7 +111,7 @@ class OnboardingRoutineSaveNotifier extends Notifier<bool> {
         for (final routine in routines)
           if (settings[routine] case final setting?) _key(routine): _body(routine, setting),
       };
-      for (final MapEntry(:key, value: saved) in _saved.entries.toList()) {
+      for (final MapEntry(:key, value: saved) in savedRoutines.entries.toList()) {
         final body = bodies[key];
         // 단위는 만든 뒤 바꿀 수 없어 지우고 아래에서 다시 만든다.
         if (body != null && body['unit'] == saved.body['unit']) continue;
@@ -116,12 +121,12 @@ class OnboardingRoutineSaveNotifier extends Notifier<bool> {
           // 지웠지만 답을 받지 못해 다시 보낸 경우다. 이미 없으면 지운 것으로 본다.
           if (error.status != 404) rethrow;
         }
-        _saved.remove(key);
+        savedRoutines.remove(key);
       }
       for (final MapEntry(:key, value: body) in bodies.entries) {
-        final saved = _saved[key];
+        final saved = savedRoutines[key];
         if (saved == null) {
-          _saved[key] = (id: _idOf(await api.post('/routines', body: body)), body: body);
+          savedRoutines[key] = (id: _idOf(await api.post('/routines', body: body)), body: body);
           continue;
         }
         final changes = {
@@ -130,7 +135,7 @@ class OnboardingRoutineSaveNotifier extends Notifier<bool> {
         };
         if (changes.isEmpty) continue;
         await api.patch('/routines/${saved.id}', body: changes);
-        _saved[key] = (id: saved.id, body: body);
+        savedRoutines[key] = (id: saved.id, body: body);
       }
     } finally {
       if (ref.mounted) state = false;

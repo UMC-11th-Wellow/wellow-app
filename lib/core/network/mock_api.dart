@@ -40,7 +40,7 @@ Future<http.Response> _handle(http.Request request, Map<String, Object?> results
       'isNewUser': true,
       'requiresConsents': true,
       'suggestedCallName': '웰리',
-      'user': {'onboardingCompletedAt': null},
+      'user': {'id': 'mock-user', 'onboardingCompletedAt': null},
     }),
     ('GET', '/routines') => _response(200, 'OK', '요청에 성공했어요.', {
       'serviceDate': today,

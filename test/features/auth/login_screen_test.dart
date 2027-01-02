@@ -45,7 +45,7 @@ http.Response _loggedIn({String? completedAt, String? name}) =>
       'isNewUser': true,
       'requiresConsents': true,
       'suggestedCallName': name,
-      'user': {'onboardingCompletedAt': completedAt},
+      'user': {'id': 'user', 'onboardingCompletedAt': completedAt},
     });
 
 void main() {

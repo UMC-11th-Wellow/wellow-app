@@ -11,6 +11,8 @@ import 'package:wellow_app/features/routine/routine.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final tokenStore = ref.watch(authTokenStoreProvider);
+  // 앱을 켠 뒤 마지막으로 로그인한 계정.
+  String? lastUserId;
   final router = GoRouter(
     initialLocation: '/splash',
     routes: [
@@ -30,7 +32,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: LoginScreen(
             // 약관 동의(F1-03)를 만들면 requiresConsents일 때 그 화면을 먼저 연다.
-            onDone: (result) => context.go(result.isOnboarded ? '/' : '/onboarding/name'),
+            onDone: (result) {
+              // 같은 계정이면 온보딩에서 정한 값을 이어서 쓴다.
+              if (result.userId != lastUserId) resetOnboarding(ref);
+              lastUserId = result.userId;
+              context.go(result.isOnboarded ? '/' : '/onboarding/name');
+            },
           ),
         ),
       ),
