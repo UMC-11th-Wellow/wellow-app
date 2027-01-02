@@ -55,6 +55,9 @@ Future<http.Response> _handle(http.Request request, Map<String, Object?> results
     ),
     // 앱이 아직 돌려받은 내 정보를 읽지 않아 비워 둔다.
     ('PATCH', '/me') => _response(200, 'OK', '요청에 성공했어요.', null),
+    ('GET', '/legal/documents') => _response(200, 'OK', '요청에 성공했어요.', {'items': _legalDocuments}),
+    // 앱이 아직 돌려받은 동의 목록을 읽지 않아 비워 둔다.
+    ('PUT', '/me/consents') => _response(200, 'CONSENT_SAVE_SUCCESS', '동의를 저장했어요.', null),
     _ => _response(404, 'NOT_FOUND', '가짜 응답이 없는 API예요.', null),
   };
 }
@@ -66,6 +69,47 @@ http.Response _response(int status, String code, String message, Object? result)
       ),
       status,
     );
+
+/// 개발 서버가 주는 동의 문서. 전문은 짧게 줄였다.
+const _legalDocuments = <Map<String, Object?>>[
+  {
+    'consentType': 'terms',
+    'version': '2026-12-29-draft',
+    'title': '서비스 이용약관',
+    'required': true,
+    'content':
+        '## 서비스 이용\n\n웰로우는 웰리와의 AI 대화, 루틴 관리와 회고를 제공해요. 소셜 계정으로 로그인해 이용할 수 있어요.\n\n'
+        '## 계정 관리\n\n본인의 계정을 사용해 주세요. 다른 사람이 계정을 사용한 것 같다면 고객지원에 알려 주세요.',
+  },
+  {
+    'consentType': 'privacy',
+    'version': '2026-12-29-draft',
+    'title': '개인정보 수집·이용',
+    'required': true,
+    'content': '## 어떤 정보를 이용하나요?\n\n로그인 정보는 계정 확인에, 루틴과 실천 기록은 진행 상황을 보여 주는 데 사용해요.',
+  },
+  {
+    'consentType': 'age_19_plus',
+    'version': '2026-12-29-draft',
+    'title': '만 19세 이상입니다',
+    'required': true,
+    'content': null,
+  },
+  {
+    'consentType': 'voice_processing',
+    'version': '2026-12-29-draft',
+    'title': '음성 처리',
+    'required': false,
+    'content': null,
+  },
+  {
+    'consentType': 'marketing_push',
+    'version': '2026-12-29-draft',
+    'title': '마케팅 정보 수신',
+    'required': false,
+    'content': null,
+  },
+];
 
 /// Figma F3-01에 있는 루틴. 앱이 아직 읽지 않는 값은 넣지 않았다.
 const _myRoutines = <Map<String, Object?>>[

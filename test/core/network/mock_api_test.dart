@@ -55,6 +55,11 @@ void main() {
     expect((await fetch()).$2, 'done');
   });
 
+  test('동의 문서를 주고 동의 저장을 받아 준다', () async {
+    expect(await api.get('/legal/documents'), {'items': isNotEmpty});
+    await expectLater(api.put('/me/consents', body: {'items': <Object?>[]}), completes);
+  });
+
   test('준비하지 않은 API는 오류로 알린다', () async {
     await expectLater(
       api.post('/routines/catalog'),
