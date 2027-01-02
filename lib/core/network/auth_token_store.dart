@@ -44,6 +44,10 @@ class AuthTokenStore {
   final FlutterSecureStorage _storage;
   final _signedOut = StreamController<void>.broadcast();
   Future<AuthTokens?>? _tokens;
+  int _session = 0;
+
+  /// 지금 로그인의 번호. 새로 로그인하거나 로그인이 끊기면 바뀌고, 재발급할 때는 그대로다.
+  int get session => _session;
 
   /// 로그인이 끊겨 다시 로그인해야 할 때 알린다.
   Stream<void> get signedOut => _signedOut.stream;
@@ -51,7 +55,16 @@ class AuthTokenStore {
   /// 로그인하지 않았으면 null을 준다.
   Future<AuthTokens?> read() => _tokens ??= _load();
 
-  Future<void> save(AuthTokens tokens) async {
+  /// 새로 로그인해서 받은 토큰을 저장한다.
+  Future<void> save(AuthTokens tokens) {
+    _session++;
+    return _write(tokens);
+  }
+
+  /// 같은 로그인에서 재발급받은 토큰을 저장한다.
+  Future<void> renew(AuthTokens tokens) => _write(tokens);
+
+  Future<void> _write(AuthTokens tokens) async {
     _tokens = Future.value(tokens);
     try {
       await _storage.write(key: _key, value: jsonEncode(tokens));
@@ -62,6 +75,7 @@ class AuthTokenStore {
 
   /// 로그인이 끊겼을 때 토큰을 지우고 알린다.
   Future<void> signOut() async {
+    _session++;
     _tokens = Future.value();
     try {
       await _storage.delete(key: _key);

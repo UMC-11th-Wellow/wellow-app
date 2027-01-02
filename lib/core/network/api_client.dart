@@ -44,7 +44,7 @@ class ApiClient {
   };
 
   /// 진행 중인 재발급. 리프레시 토큰은 한 번만 쓸 수 있어 동시에 여러 번 보내면 안 된다.
-  Future<AuthTokens>? _refreshing;
+  Future<void>? _refreshing;
 
   Future<Object?> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
@@ -64,50 +64,47 @@ class ApiClient {
     Object? body,
   }) async {
     final store = tokenStore;
+    // 답을 기다리는 동안 다른 계정으로 로그인하면 번호가 달라진다. 그 로그인은 건드리지 않는다.
+    final session = store?.session;
     final tokens = await store?.read();
+    Future<Object?> send(AuthTokens? tokens) =>
+        _request(method, path, query: query, body: body, tokens: tokens);
+
     try {
-      return await _request(method, path, query: query, body: body, tokens: tokens);
-    } on ApiException catch (error) {
-      if (store == null) rethrow;
-      if (error.code == 'UNAUTHORIZED') {
-        if (tokens != null) {
-          // 서버가 로그인 확인에서 막아 아무것도 처리하지 않았으므로 다시 보내도 된다.
-          final renewed = await _renew(store, tokens);
-          return _request(method, path, query: query, body: body, tokens: renewed);
-        }
-        await store.signOut();
-      } else if (tokens != null && _signedOutCodes.contains(error.code)) {
-        await _signOut(store, tokens);
+      try {
+        return await send(tokens);
+      } on ApiException catch (error) {
+        if (store == null || tokens == null || error.code != 'UNAUTHORIZED') rethrow;
+        if (store.session != session) rethrow;
+        final renewed = await _renew(store, tokens);
+        if (renewed == null || store.session != session) rethrow;
+        // 서버가 로그인 확인에서 막아 아무것도 처리하지 않았으므로 다시 보내도 된다.
+        return await send(renewed);
       }
+    } on ApiException catch (error) {
+      final isSignedOut = tokens == null
+          ? error.code == 'UNAUTHORIZED'
+          : _signedOutCodes.contains(error.code);
+      if (store != null && store.session == session && isSignedOut) await store.signOut();
       rethrow;
     }
   }
 
   /// [used]가 만료됐을 때 쓸 새 토큰. 그사이 다른 요청이 재발급받았으면 그 토큰을 준다.
-  Future<AuthTokens> _renew(AuthTokenStore store, AuthTokens used) async {
-    final current = await store.read();
-    if (current != null && current != used) return current;
-    return _refreshing ??= _refresh(store, used).whenComplete(() => _refreshing = null);
-  }
-
-  Future<AuthTokens> _refresh(AuthTokenStore store, AuthTokens used) async {
-    try {
-      final tokens = AuthTokens.tryParse(
-        await _request('POST', '/auth/refresh', body: {'refreshToken': used.refreshToken}),
-      );
-      if (tokens == null) throw const ApiException(ApiException.invalidResponse);
-      // 기다리는 동안 새로 로그인했으면 그 토큰을 덮어쓰지 않는다.
-      if (await store.read() == used) await store.save(tokens);
-      return tokens;
-    } on ApiException catch (error) {
-      if (_signedOutCodes.contains(error.code)) await _signOut(store, used);
-      rethrow;
+  Future<AuthTokens?> _renew(AuthTokenStore store, AuthTokens used) async {
+    if (await store.read() == used) {
+      await (_refreshing ??= _refresh(store, used).whenComplete(() => _refreshing = null));
     }
+    return store.read();
   }
 
-  /// 기다리는 동안 새로 로그인했으면 그 로그인은 지우지 않는다.
-  Future<void> _signOut(AuthTokenStore store, AuthTokens used) async {
-    if (await store.read() == used) await store.signOut();
+  Future<void> _refresh(AuthTokenStore store, AuthTokens used) async {
+    final session = store.session;
+    final tokens = AuthTokens.tryParse(
+      await _request('POST', '/auth/refresh', body: {'refreshToken': used.refreshToken}),
+    );
+    if (tokens == null) throw const ApiException(ApiException.invalidResponse);
+    if (store.session == session) await store.renew(tokens);
   }
 
   Future<Object?> _request(

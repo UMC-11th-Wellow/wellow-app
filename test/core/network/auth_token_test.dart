@@ -18,6 +18,12 @@ http.Response respond(int status, String code, [Object? result]) => http.Respons
 class FakeServer {
   http.Response? refreshResponse;
   Completer<void>? refreshGate;
+
+  /// 재발급이 아닌 요청의 답을 늦춘다.
+  Completer<void>? requestGate;
+
+  /// 새 토큰으로 다시 보낸 요청의 답.
+  http.Response? retryResponse;
   final requests = <http.Request>[];
 
   int get refreshCount => requests.where((r) => r.url.path.endsWith('/auth/refresh')).length;
@@ -32,8 +38,9 @@ class FakeServer {
             'refreshToken': 'new-refresh',
           });
     }
+    await requestGate?.future;
     return request.headers['Authorization'] == 'Bearer new'
-        ? respond(200, 'OK', 'ok')
+        ? retryResponse ?? respond(200, 'OK', 'ok')
         : respond(401, 'UNAUTHORIZED');
   }
 }
@@ -145,6 +152,48 @@ void main() {
     await request;
     expect(await store.read(), fresh);
     expect(signedOutCount, 0);
+  });
+
+  test('재발급받아 다시 보낸 요청에서 로그인이 끊겨도 토큰을 지우고 알린다', () async {
+    await store.save(old);
+    server.retryResponse = respond(401, 'AUTH_LOGGED_IN_ELSEWHERE');
+    await expectLater(api.get('/routines'), throwsCode('AUTH_LOGGED_IN_ELSEWHERE'));
+    expect(server.refreshCount, 1);
+    expect(await store.read(), isNull);
+    expect(signedOutCount, 1);
+  });
+
+  test('답을 기다리는 동안 다른 계정으로 로그인하면 그 계정으로 다시 보내지 않는다', () async {
+    await store.save(old);
+    server.requestGate = Completer();
+    final request = expectLater(
+      api.post('/routines', body: {'name': '산책'}),
+      throwsCode('UNAUTHORIZED'),
+    );
+    await pumpEventQueue();
+    const fresh = AuthTokens(accessToken: 'new', refreshToken: 'fresh');
+    await store.save(fresh);
+    server.requestGate?.complete();
+    await request;
+    expect(server.requests, hasLength(1));
+    expect(await store.read(), fresh);
+    expect(signedOutCount, 0);
+  });
+
+  test('재발급을 기다리는 동안 다른 계정으로 로그인해도 앞 계정의 요청을 다시 보내지 않는다', () async {
+    await store.save(old);
+    server.refreshGate = Completer();
+    final request = expectLater(
+      api.post('/routines', body: {'name': '산책'}),
+      throwsCode('UNAUTHORIZED'),
+    );
+    await pumpEventQueue();
+    const fresh = AuthTokens(accessToken: 'new', refreshToken: 'fresh');
+    await store.save(fresh);
+    server.refreshGate?.complete();
+    await request;
+    expect(server.requests.map((r) => r.url.path), ['/v1/routines', '/v1/auth/refresh']);
+    expect(await store.read(), fresh);
   });
 
   test('다른 기기에서 로그인했으면 재발급하지 않고 바로 로그인이 끊긴다', () async {
